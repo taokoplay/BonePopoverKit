@@ -6,9 +6,9 @@ BonePopoverKit 是基于 UIKit 的独立弹窗组件，通过 Swift Package 集�
 
 参数表统一采用“字段、名称、默认值、说明”，每个字段单独一行。样式、材质外观、布局、动画、窗口与交互分别配置，默认值和生效范围在对应表格中说明。
 
-底部操作列表当前统一使用 `BoneDrawerSheetView`，旧 `BoneActionSheetView` / `PopoverAction` 已删除。升级已有调用请先看 [操作列表迁移表](Migration.md#action-sheet-migration)，`v0.2.0` 的功能调整与修复见 [更新日志](../CHANGELOG.md#v0.2.0)。
+底部操作列表当前统一使用 `BoneDrawerSheetView`，旧 `BoneActionSheetView` / `PopoverAction` 已删除。升级已有调用请先看 [操作列表迁移表](Migration.md#action-sheet-migration)，最近版本的功能调整见 [更新日志](../CHANGELOG.md#v0.3.0)。
 
-`BoneMenuView`、`.menu` 配置与 `.anchored` 位置随 `v0.2.0` 发布。
+`BoneMenuView`、`.menu` 配置与 `.anchored` 位置随 `v0.2.0` 发布。`v0.3.0` 新增共享菜单项与 iOS 26 原生导航菜单。
 
 ## 目录
 
@@ -47,9 +47,9 @@ BonePopoverKit 是基于 UIKit 的独立弹窗组件，通过 Swift Package 集�
 | 原生液态玻璃 | 使用包含对应 API 的新 SDK 和编译器构建，运行于 iOS 26+ |
 | Duo 折叠 / 摄像头保留区域 | 使用 Xcode 27.1 / Swift 6.4 构建，运行于 iOS 27.1+ |
 
-Xcode 中选择 **File → Add Package Dependencies**，输入 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.2.0`，再给 App target 添加 `BonePopoverKit` library product。
+Xcode 中选择 **File → Add Package Dependencies**，输入 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.3.0`，再给 App target 添加 `BonePopoverKit` library product。
 
-其他 Swift Package 可使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.2.0"))`，并为调用组件的 target 添加同名 product。本地开发可用 Add Local 选择组件目录，或使用 `.package(path: "../BonePopoverKit")`；需要跟随开发分支时使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", branch: "main")`。
+其他 Swift Package 可使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.3.0"))`，并为调用组件的 target 添加同名 product。本地开发可用 Add Local 选择组件目录，或使用 `.package(path: "../BonePopoverKit")`。需要跟随开发分支时使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", branch: "main")`。
 
 业务文件导入：
 
@@ -418,6 +418,26 @@ menu.setItemEnabled(true, at: IndexPath(row: 1, section: 0))
 菜单行使用 `configuration.contentStyle.buttonFont` 和 `buttonContentInsets`；分组标题使用 `titleFont`、`titleColor` 和 `titleAlignment`。默认启用 Dynamic Type，字号变大或文字换行会提高行高。材质、外部尺寸与间距分别通过 `appearance`、`layout` 修改。泛用 `.menu` 预设本身仍允许外层溢出滚动；整份替换组件的 `configuration` 时应继续设置 `scrollsOverflow = false`，保持内部表格滚动。
 
 自定义内容也可选择 `.menu` 配置及 `.anchored` 位置，直接设置 `layout.anchorRect`，坐标必须属于实际展示宿主。有效来源矩形的中点优先于 `anchorPoint` 用于选区，允许零尺寸的点锚点。无效或缺少来源矩形时回退到选定可用区的居中位置。
+
+#### iOS 26 原生导航菜单
+
+在启用系统液态玻璃的导航栏，将 `BoneMenuView.makeNavigationMenu(items:)` 挂到 `UIBarButtonItem.menu`。轻点按钮展开，点外部收起，玻璃外观与转场由 UIKit 处理。闭包在每次展开时运行，可读取最新的选中和禁用状态。
+
+```swift
+if #available(iOS 26.0, *) {
+    let menu = BoneMenuView.makeNavigationMenu { [weak self] in
+        self?.makeMenuItems() ?? [] // 返回 [BoneMenuView.Item]
+    }
+    let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: menu)
+    more.accessibilityLabel = "更多操作"
+    more.preferredMenuElementOrder = .fixed
+    navigationItem.rightBarButtonItem = more
+}
+```
+
+普通导航和 iOS 15–18 可将同一组菜单项传给 `BoneMenuView(anchorView:)` 的 `setItems(_:)`。需要让整个窗口（含导航栏）的外部点击关闭菜单时，用 `show(over:)`。
+
+原生菜单映射分组、图标、选中、禁用和危险状态。`.highlighted` 使用系统标准行外观，`dismissesPopover: false` 请求 UIKit 保持菜单打开。原生菜单的布局、材质和回调时机遵循系统行为。需要自定义这些行为时可直接展示 `BoneMenuView`。
 
 <a id="titles"></a>
 
@@ -1106,8 +1126,8 @@ xcodegen generate --spec Examples/BonePopoverDemo/project.yml
 
 ### 14.4 已验证到什么程度
 
-新增菜单后的最近验证：iPhone Duo / iOS 27.1 核心回归 **130/130**，iPhone 17 Pro / iOS 26 Demo UI 定向回归 **8/8**（其中菜单 **4/4**），菜单独立 Window 托管测试 **1/1**。菜单 UI 包含真实点击、上下翻转、禁用防护、保持打开、外部关闭和滑动到末项；历史排序变体仍未执行真实拖动手势。详细执行范围与截图见 [菜单验证记录](Validation.md#menu)。
+`v0.3.0` 在 iOS 26.0 验证了 5 项菜单 UI 用例，在 iOS 18.6 验证了导航菜单回退，并通过 Swift 6 / iOS 15 部署目标的 SDK 类型检查。完整回归结果与 Toast 基线对照见 [原生导航菜单验证记录](Validation.md#navigation-menu)。
 
-本轮 Swift 6 / iOS 15 部署目标的 SDK 模块及菜单公开 API 外部调用编译通过，真机 Demo 已完成新版构建、安装和启动；点击与滚动自动化在模拟器执行。本轮没有重编译整本文档中的全部历史示例。较早阶段的 iPad 托管测试与其他检查按阶段保留在 [验证记录](Validation.md) 中。
+`v0.2.0` 的菜单独立 Window 测试和真机 Demo 构建、安装、启动结果见 [按钮旁菜单验证记录](Validation.md#menu)。
 
 这些记录不表示所有系统版本和实体设备都完成验收。Duo 模拟器支持第二 Scene 激活，但系统拒绝主动销毁，相关阶段明确跳过，不能代替 iPad 的销毁隔离结果。iOS 15 没有实际运行验证；实体 Duo 全姿态、全部 iPadOS 窄分屏组合和完整辅助功能人工验收尚未完成。此前 iOS 27.1 连续输入后点击问题已纳入回归，最近记录未复现，不再列为当前阻塞；历史根因仍未获证明。原组件分布见 [项目清单](Inventory.md)。

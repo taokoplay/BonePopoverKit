@@ -10,20 +10,66 @@ open class BoneMenuView: BonePopoverView {
         case destructive
     }
 
-    private struct MenuItem {
-        var title: String
-        var icon: UIImage?
-        var style: ItemStyle
-        var isEnabled: Bool
-        var isSelected: Bool
-        var dismissesPopover: Bool
-        var accessibilityIdentifier: String?
-        var callback: (() -> Void)?
+    /// 自绘菜单与原生导航菜单共用的数据；业务回调由宿主提供。
+    public struct Item {
+        public var title: String
+        public var icon: UIImage?
+        public var style: ItemStyle
+        public var isEnabled: Bool
+        public var isSelected: Bool
+        public var sectionTitle: String?
+        public var dismissesPopover: Bool
+        public var accessibilityIdentifier: String?
+        public var callback: (() -> Void)?
+
+        public init(title: String, icon: UIImage? = nil, style: ItemStyle = .default,
+                    isEnabled: Bool = true, isSelected: Bool = false, inSection sectionTitle: String? = nil,
+                    dismissesPopover: Bool = true, accessibilityIdentifier: String? = nil,
+                    callback: (() -> Void)? = nil) {
+            self.title = title
+            self.icon = icon
+            self.style = style
+            self.isEnabled = isEnabled
+            self.isSelected = isSelected
+            self.sectionTitle = sectionTitle
+            self.dismissesPopover = dismissesPopover
+            self.accessibilityIdentifier = accessibilityIdentifier
+            self.callback = callback
+        }
     }
 
     private struct Section {
-        var title: String
-        var items: [MenuItem]
+        let title: String
+        var items: [Item]
+
+        static func append(_ item: Item, to sections: inout [Self]) {
+            let title = item.sectionTitle ?? ""
+            if let index = sections.firstIndex(where: { $0.title == title }) {
+                sections[index].items.append(item)
+            } else {
+                sections.append(Self(title: title, items: [item]))
+            }
+        }
+
+        static func group(_ items: [Item]) -> [Self] {
+            items.reduce(into: []) { sections, item in
+                append(item, to: &sections)
+            }
+        }
+    }
+
+    /// 挂到原生 `UIBarButtonItem.menu`，展开时重新读取业务状态。
+    /// 导航按钮的玻璃转场、外部点击和回调时机由 UIKit 管理。
+    @available(iOS 26.0, *)
+    public static func makeNavigationMenu(items: @escaping @MainActor () -> [Item]) -> UIMenu {
+        let content = UIDeferredMenuElement.uncached { completion in
+            let groups = Section.group(items()).map { section in
+                UIMenu(title: section.title, options: .displayInline,
+                       children: section.items.map { $0.makeNavigationAction() })
+            }
+            completion(groups)
+        }
+        return UIMenu(children: [content])
     }
 
     let tableView = UITableView(frame: .zero, style: .plain)
@@ -67,16 +113,15 @@ open class BoneMenuView: BonePopoverView {
                         dismissesPopover: Bool = true,
                         accessibilityIdentifier: String? = nil,
                         callback: (() -> Void)? = nil) {
-        let sectionName = sectionTitle ?? ""
-        let item = MenuItem(title: title, icon: icon, style: style,
-                            isEnabled: isEnabled, isSelected: isSelected,
-                            dismissesPopover: dismissesPopover,
-                            accessibilityIdentifier: accessibilityIdentifier, callback: callback)
-        if let index = sections.firstIndex(where: { $0.title == sectionName }) {
-            sections[index].items.append(item)
-        } else {
-            sections.append(Section(title: sectionName, items: [item]))
-        }
+        Section.append(Item(title: title, icon: icon, style: style, isEnabled: isEnabled,
+                            isSelected: isSelected, inSection: sectionTitle, dismissesPopover: dismissesPopover,
+                            accessibilityIdentifier: accessibilityIdentifier, callback: callback), to: &sections)
+        reloadMenu()
+    }
+
+    /// 用共享菜单项整体更新自绘菜单，保持首次出现的分组顺序。
+    public func setItems(_ items: [Item]) {
+        sections = Section.group(items)
         reloadMenu()
     }
 
@@ -165,7 +210,7 @@ open class BoneMenuView: BonePopoverView {
             && sections[indexPath.section].items.indices.contains(indexPath.row)
     }
 
-    private func rowHeight(for item: MenuItem, width: CGFloat) -> CGFloat {
+    private func rowHeight(for item: Item, width: CGFloat) -> CGFloat {
         let insets = configuration.contentStyle.resolvedButtonContentInsets
         let textWidth = max(1, width - insets.leading - insets.trailing
                                - (item.icon == nil ? 0 : 34) - (item.isSelected ? 32 : 0))
@@ -201,7 +246,7 @@ open class BoneMenuView: BonePopoverView {
         }
     }
 
-    private func configure(_ cell: UITableViewCell, with item: MenuItem, at indexPath: IndexPath) {
+    private func configure(_ cell: UITableViewCell, with item: Item, at indexPath: IndexPath) {
         let color: UIColor = item.isEnabled ? textColor(for: item.style) : .tertiaryLabel
         var content = UIListContentConfiguration.cell()
         content.text = item.title
@@ -291,6 +336,23 @@ extension BoneMenuView: UITableViewDataSource, UITableViewDelegate {
             dismissPopover(completion: { item.callback?() })
         } else {
             item.callback?()
+        }
+    }
+}
+
+@MainActor
+private extension BoneMenuView.Item {
+    @available(iOS 26.0, *)
+    func makeNavigationAction() -> UIAction {
+        var attributes: UIMenuElement.Attributes = []
+        if style == .destructive { attributes.insert(.destructive) }
+        if !isEnabled { attributes.insert(.disabled) }
+        if !dismissesPopover { attributes.insert(.keepsMenuPresented) }
+
+        return UIAction(title: title, image: icon,
+                        identifier: accessibilityIdentifier.map { UIAction.Identifier($0) },
+                        attributes: attributes, state: isSelected ? .on : .off) { _ in
+            callback?()
         }
     }
 }

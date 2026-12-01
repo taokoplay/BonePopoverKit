@@ -1,8 +1,11 @@
 import UIKit
 import BonePopoverKit
 
-/// 场景 23：从真实按钮展开，底部按钮会触发向上翻转。
+/// 场景 23：演示内容按钮的锚点菜单和导航按钮的系统菜单。
 final class MenuDemoViewController: UIViewController {
+    private static let navigationMenuIdentifier = "menu-navigation-more"
+    private static let navigationMenuLabel = "更多操作"
+
     private let materialControl = UISegmentedControl(items: ["自动", "纯色", "毛玻璃"])
     private let resultLabel = UILabel()
     private weak var currentMenu: BoneMenuView?
@@ -14,6 +17,7 @@ final class MenuDemoViewController: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = .systemGroupedBackground
         view.accessibilityIdentifier = "menu-screen"
+        configureNavigationMenu()
 
         let introduction = UILabel()
         introduction.text = "点按按钮，操作就在手边展开。\n底部空间不足时，菜单会自动翻到上方。"
@@ -89,51 +93,94 @@ final class MenuDemoViewController: UIViewController {
         return button
     }
 
-    private func showMenu(from button: UIButton, long: Bool = false) {
-        currentMenu?.dismissPopover(animated: false)
-        let menu = BoneMenuView(anchorView: button)
-        if long {
-            for index in 1...24 {
-                menu.addItem(title: "菜单项目 \(index)", icon: UIImage(systemName: "doc.text"),
-                             accessibilityIdentifier: "menu-long-\(index)") { [weak self] in
-                    self?.resultLabel.text = "已选择：菜单项目 \(index)"
-                }
+    private func configureNavigationMenu() {
+        let image = UIImage(systemName: "ellipsis")
+        let item: UIBarButtonItem
+        if #available(iOS 26.0, *) {
+            let menu = BoneMenuView.makeNavigationMenu { [weak self] in
+                guard let self else { return [] }
+                self.currentMenu?.dismissPopover(animated: false)
+                return self.menuItems(forNavigation: true)
             }
+            item = UIBarButtonItem(image: image, menu: menu)
+            item.preferredMenuElementOrder = .fixed
         } else {
-            menu.addItem(title: "收藏", icon: UIImage(systemName: "star"),
-                         isSelected: isFavorite, inSection: "阅读选项", dismissesPopover: false,
-                         accessibilityIdentifier: "menu-favorite") { [weak self, weak menu] in
+            var configuration = UIButton.Configuration.plain()
+            configuration.image = image
+            let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] action in
+                guard let button = action.sender as? UIButton, let window = button.window else { return }
+                self?.showMenu(from: button, over: window)
+            })
+            button.accessibilityIdentifier = Self.navigationMenuIdentifier
+            button.accessibilityLabel = Self.navigationMenuLabel
+            NSLayoutConstraint.activate([
+                button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
+                button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+            ])
+            item = UIBarButtonItem(customView: button)
+        }
+        item.accessibilityIdentifier = Self.navigationMenuIdentifier
+        item.accessibilityLabel = Self.navigationMenuLabel
+        navigationItem.rightBarButtonItem = item
+    }
+
+    private func menuItems(forNavigation: Bool) -> [BoneMenuView.Item] {
+        var items: [BoneMenuView.Item] = [
+            .init(title: "收藏", icon: UIImage(systemName: "star"),
+                  isSelected: isFavorite, inSection: "阅读选项", dismissesPopover: forNavigation,
+                  accessibilityIdentifier: "menu-favorite") { [weak self] in
                 guard let self else { return }
                 self.isFavorite.toggle()
-                menu?.setItemSelected(self.isFavorite, at: IndexPath(row: 0, section: 0))
+                self.currentMenu?.setItemSelected(self.isFavorite, at: IndexPath(row: 0, section: 0))
                 self.resultLabel.text = self.isFavorite ? "已收藏" : "已取消收藏"
-            }
-            menu.addItem(title: "朗读（暂不可用）", icon: UIImage(systemName: "speaker.wave.2"),
-                         isEnabled: false, inSection: "阅读选项",
-                         accessibilityIdentifier: "menu-disabled") { [weak self] in
+            },
+            .init(title: "朗读（暂不可用）", icon: UIImage(systemName: "speaker.wave.2"),
+                  isEnabled: false, inSection: "阅读选项", accessibilityIdentifier: "menu-disabled") { [weak self] in
                 self?.resultLabel.text = "禁用项不应触发"
-            }
-            menu.addItem(title: "分享", icon: UIImage(systemName: "square.and.arrow.up"),
-                         inSection: "项目操作", accessibilityIdentifier: "menu-share") { [weak self] in
+            },
+            .init(title: "分享", icon: UIImage(systemName: "square.and.arrow.up"),
+                  inSection: "项目操作", accessibilityIdentifier: "menu-share") { [weak self] in
                 self?.resultLabel.text = "已选择：分享"
             }
-            menu.addItem(title: "切换材质", icon: UIImage(systemName: "paintpalette"), style: .highlighted,
-                         inSection: "项目操作", dismissesPopover: false,
-                         accessibilityIdentifier: "menu-switch-material") { [weak self] in
+        ]
+        if !forNavigation {
+            items.append(.init(title: "切换材质", icon: UIImage(systemName: "paintpalette"), style: .highlighted,
+                               inSection: "项目操作", dismissesPopover: false,
+                               accessibilityIdentifier: "menu-switch-material") { [weak self] in
                 guard let self else { return }
                 self.materialControl.selectedSegmentIndex = (self.materialControl.selectedSegmentIndex + 1) % 3
                 self.applyMaterial()
-            }
-            menu.addItem(title: "删除", icon: UIImage(systemName: "trash"), style: .destructive,
-                         inSection: "项目操作", accessibilityIdentifier: "menu-delete") { [weak self] in
-                self?.resultLabel.text = "演示：已删除"
-            }
+            })
+        }
+        items.append(.init(title: "删除", icon: UIImage(systemName: "trash"), style: .destructive,
+                           inSection: "项目操作", accessibilityIdentifier: "menu-delete") { [weak self] in
+            self?.resultLabel.text = "演示：已删除"
+        })
+        return items
+    }
+
+    private func showMenu(from button: UIButton, long: Bool = false, over window: UIWindow? = nil) {
+        currentMenu?.dismissPopover(animated: false)
+        let menu = BoneMenuView(anchorView: button)
+        if long {
+            menu.setItems((1...24).map { index in
+                BoneMenuView.Item(title: "菜单项目 \(index)", icon: UIImage(systemName: "doc.text"),
+                                  accessibilityIdentifier: "menu-long-\(index)") { [weak self] in
+                    self?.resultLabel.text = "已选择：菜单项目 \(index)"
+                }
+            })
+        } else {
+            menu.setItems(menuItems(forNavigation: window != nil))
         }
         currentMenu = menu
         applyMaterial()
         menu.baseView.accessibilityIdentifier = "popover-content"
         menu.onDidShow = { [weak menu] in menu?.view.accessibilityIdentifier = "popover-ready" }
-        menu.show(from: self)
+        if let window {
+            menu.show(over: window)
+        } else {
+            menu.show(from: self)
+        }
     }
 
     private func applyMaterial() {

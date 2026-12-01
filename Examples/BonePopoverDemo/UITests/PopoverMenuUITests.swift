@@ -40,6 +40,68 @@ final class PopoverMenuUITests: XCTestCase {
     }
 
     @MainActor
+    func testNavigationMenuClosesOnOutsideTapAndRunsAnAction() {
+        let app = launch()
+        let more = app.buttons["menu-navigation-more"].firstMatch
+        let bottomButton = app.buttons["menu-anchor-bottom"]
+        let outside = bottomButton.frame
+        let outsideTap = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: outside.midX, dy: outside.midY))
+        let result = app.staticTexts["menu-demo-result"]
+        let share: XCUIElement
+        let favorite: XCUIElement
+        if #available(iOS 26.0, *) {
+            share = app.buttons["分享"].firstMatch
+            favorite = app.buttons["收藏"].firstMatch
+        } else {
+            share = app.cells["menu-share"]
+            favorite = app.cells["menu-favorite"]
+        }
+
+        XCTAssertTrue(more.isHittable)
+        more.tap()
+        XCTAssertTrue(share.waitForExistence(timeout: 5))
+        XCTAssertTrue(share.isHittable)
+        if #available(iOS 26.0, *) {
+            XCTAssertFalse(app.tables["menu-table"].exists)
+            capture("navigation-menu-liquid-glass")
+        } else {
+            XCTAssertTrue(app.tables["menu-table"].exists)
+            capture("navigation-menu-anchored-fallback")
+        }
+
+        outsideTap.tap()
+        waitUntil { !share.exists && bottomButton.isHittable }
+        XCTAssertFalse(app.tables["menu-table"].exists)
+        XCTAssertEqual(result.label, "选择一项操作，结果会显示在这里。")
+
+        more.tap()
+        XCTAssertTrue(share.waitForExistence(timeout: 5))
+        share.tap()
+        waitUntil { !share.exists && result.label == "已选择：分享" }
+
+        more.tap()
+        XCTAssertTrue(favorite.waitForExistence(timeout: 5))
+        if #available(iOS 26.0, *) {
+            XCTAssertTrue(favorite.isSelected)
+        } else {
+            XCTAssertEqual(favorite.value as? String, "已选中")
+        }
+        favorite.tap()
+        waitUntil { !favorite.exists && result.label == "已取消收藏" }
+
+        more.tap()
+        XCTAssertTrue(favorite.waitForExistence(timeout: 5))
+        if #available(iOS 26.0, *) {
+            XCTAssertFalse(favorite.isSelected)
+        } else {
+            XCTAssertNotEqual(favorite.value as? String, "已选中")
+        }
+        outsideTap.tap()
+        waitUntil { !favorite.exists }
+    }
+
+    @MainActor
     func testBelowAndAbovePlacementAndOutsideTapDoesNotActivateUnderlyingButton() {
         let app = launch()
         let bottomButton = app.buttons["menu-anchor-bottom"]

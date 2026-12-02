@@ -124,7 +124,7 @@ menu.show(from: self)
 
 通过 `inSection:` 按标题分组；`dismissesPopover: false` 立即回调并保持菜单打开，配合 `setItemSelected(_:at:)` / `setItemEnabled(_:at:)` 更新状态。行字体和内边距使用 `contentStyle.buttonFont` / `buttonContentInsets`，支持 Dynamic Type。来源坐标在布局时转换；局部矩形、独立 Window 和完整默认值见 [菜单说明](Docs/UsageGuide.md#menu)。Demo 场景 23 可体验向下展开、底部翻转和长菜单。
 
-系统原生菜单有两条入口：`BoneMenuView.makeNavigationMenu(items:)` 挂到 `UIBarButtonItem.menu`（标准导航栏），或 `BoneMenuView.installSystemMenu(on:items:)` 挂到任意 `UIButton`（自绘导航栏、内容按钮）。iOS 26 的系统玻璃外观、展开形变与外部点击收起由 UIKit 处理；旧系统可把相同菜单项交给自绘面板的 `setItems(_:)`。Demo 场景 23 同时演示三种入口。
+系统原生菜单有两条入口：`BoneMenuView.makeNavigationMenu(items:)`（iOS 16+）生成 `UIMenu`，可挂到 `UIBarButtonItem.menu`、`UIButton.menu` 或 BoneShellKit 0.15+ 的 `NavigationAction.menuProvider`；`BoneMenuView.installSystemMenu(on:items:)`（iOS 26+）直接给任意 `UIButton` 装上菜单。iOS 26 的系统玻璃外观、展开形变与外部点击收起由 UIKit 处理；旧系统可把相同菜单项交给自绘面板的 `setItems(_:)`。Demo 场景 23 同时演示三种入口。
 
 ## Toast 提示
 

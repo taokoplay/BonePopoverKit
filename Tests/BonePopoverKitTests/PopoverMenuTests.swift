@@ -299,3 +299,15 @@ final class PopoverSystemMenuTests: XCTestCase {
         XCTAssertTrue(tapped.isEmpty, "安装本身不执行任何回调")
     }
 }
+
+final class PopoverNavigationMenuAvailabilityTests: XCTestCase {
+    /// makeNavigationMenu 自 v0.5.1 起只在 iOS 16 可用：不依赖 iOS 26 才有的 API。
+    @MainActor
+    func testNavigationMenuBuildsOnIOS16() throws {
+        guard #available(iOS 16.0, *) else { throw XCTSkip("UIMenu button menus require iOS 16") }
+        let menu = BoneMenuView.makeNavigationMenu {
+            [BoneMenuView.Item(title: "分享"), BoneMenuView.Item(title: "收藏", dismissesPopover: false)]
+        }
+        XCTAssertEqual(menu.children.count, 1, "根菜单只承载一个延迟构建元素")
+    }
+}

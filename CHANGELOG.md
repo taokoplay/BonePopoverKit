@@ -8,6 +8,18 @@
 
 暂无新增变更。
 
+<a id="v0.5.1"></a>
+
+## v0.5.1 — 2026-12-02
+
+### 新增与调整
+
+- `BoneMenuView.makeNavigationMenu(items:)` 的可用版本从 iOS 26 降到 iOS 16：它只依赖 `UIMenu` / `UIAction` / `.keepsMenuPresented`，这些都随按钮菜单在 iOS 16 引入。现在可以直接传给 BoneShellKit 0.15 的 `NavigationAction.menuProvider`，供最低版本低于 iOS 26 的 App 使用。iOS 26 的玻璃外观与展开形变仍由系统在该版本上自动提供；`installSystemMenu(on:)` 保持 iOS 26。
+
+### 验证
+
+- 核心回归 133 项中 132 通过，唯一失败仍是已记录的居中 Toast 图文间距基线；Swift 6 / iOS 15 类型检查通过。
+
 <a id="v0.5.0"></a>
 
 ## v0.5.0 — 2026-12-02

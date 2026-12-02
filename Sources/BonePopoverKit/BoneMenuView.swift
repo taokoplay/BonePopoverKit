@@ -58,9 +58,9 @@ open class BoneMenuView: BonePopoverView {
         }
     }
 
-    /// 挂到原生 `UIBarButtonItem.menu`，展开时重新读取业务状态。
-    /// 导航按钮的玻璃转场、外部点击和回调时机由 UIKit 管理。
-    @available(iOS 26.0, *)
+    /// 生成可挂到 `UIBarButtonItem.menu`、`UIButton.menu` 或 ShellKit `menuProvider` 的系统菜单，
+    /// 展开时重新读取业务状态。玻璃转场、外部点击和回调时机由 UIKit 按系统版本决定。
+    @available(iOS 16.0, *)
     public static func makeNavigationMenu(items: @escaping @MainActor () -> [Item]) -> UIMenu {
         let content = UIDeferredMenuElement.uncached { completion in
             let groups = Section.group(items()).map { section in
@@ -362,7 +362,7 @@ extension BoneMenuView: UITableViewDataSource, UITableViewDelegate {
 
 @MainActor
 private extension BoneMenuView.Item {
-    @available(iOS 26.0, *)
+    @available(iOS 16.0, *)
     func makeNavigationAction() -> UIAction {
         var attributes: UIMenuElement.Attributes = []
         if style == .destructive { attributes.insert(.destructive) }

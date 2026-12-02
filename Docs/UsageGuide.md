@@ -425,10 +425,10 @@ menu.setItemEnabled(true, at: IndexPath(row: 1, section: 0))
 
 | 入口 | 适用场景 |
 | --- | --- |
-| `UIBarButtonItem.menu = BoneMenuView.makeNavigationMenu(items:)` | 标准导航栏按钮。 |
-| `BoneMenuView.installSystemMenu(on: button, items:)` | 任意 `UIButton`，包括自绘导航栏、工具栏和页面内容按钮。 |
+| `BoneMenuView.makeNavigationMenu(items:)`（iOS 16+） | 生成 `UIMenu`：挂到 `UIBarButtonItem.menu`、`UIButton.menu`，或传给 BoneShellKit 0.15+ 的 `NavigationAction.menuProvider`。 |
+| `BoneMenuView.installSystemMenu(on: button, items:)`（iOS 26+） | 任意 `UIButton`：设置 `menu` 并开启 `showsMenuAsPrimaryAction`，适用于自绘导航栏、工具栏和页面内容按钮。 |
 
-两者的 `items` 闭包都在每次展开时运行，可读到最新选中与禁用状态。`installSystemMenu` 必须在用户点按之前调用（按钮创建后或 `viewDidLayoutSubviews`），安装后不必再创建 `BoneMenuView`，该按钮的点击也不再进入原动作。系统菜单支持标题、图标、分组、选中、禁用和危险色；`dismissesPopover: false` 映射为 `.keepsMenuPresented`。面板宽度、材质、圆角和动画不参与系统渲染，需要这些控制时改用自绘面板。
+两者的 `items` 闭包都在每次展开时运行，可读到最新选中与禁用状态。iOS 26 的玻璃外观与展开形变由系统在该版本上自动提供，不需要额外开关。`installSystemMenu` 必须在用户点按之前调用（按钮创建后或 `viewDidLayoutSubviews`），安装后不必再创建 `BoneMenuView`，该按钮的点击也不再进入原动作。系统菜单支持标题、图标、分组、选中、禁用和危险色；`dismissesPopover: false` 映射为 `.keepsMenuPresented`。面板宽度、材质、圆角和动画不参与系统渲染，需要这些控制时改用自绘面板。
 
 ```swift
 if #available(iOS 26.0, *) {
@@ -442,12 +442,12 @@ if #available(iOS 26.0, *) {
 }
 ```
 
-#### iOS 26 原生导航菜单
+#### 原生导航菜单
 
-在启用系统液态玻璃的导航栏，将 `BoneMenuView.makeNavigationMenu(items:)` 挂到 `UIBarButtonItem.menu`。轻点按钮展开，点外部收起，玻璃外观与转场由 UIKit 处理。闭包在每次展开时运行，可读取最新的选中和禁用状态。
+将 `BoneMenuView.makeNavigationMenu(items:)` 挂到 `UIBarButtonItem.menu`（iOS 16+）。轻点按钮展开，点外部收起；在 iOS 26 的液态玻璃导航栏上，玻璃外观与展开转场由 UIKit 自动提供。闭包在每次展开时运行，可读取最新的选中和禁用状态。
 
 ```swift
-if #available(iOS 26.0, *) {
+if #available(iOS 16.0, *) {
     let menu = BoneMenuView.makeNavigationMenu { [weak self] in
         self?.makeMenuItems() ?? [] // 返回 [BoneMenuView.Item]
     }

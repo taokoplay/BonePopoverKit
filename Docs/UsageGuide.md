@@ -808,6 +808,7 @@ popover.show(from: presenter)
 | `.fade` | 淡入淡出 | 0.2 秒、阻尼比 1 | 隐藏端点不透明度为 0。 |
 | `.scale` | 缩放 | 0.25 秒、阻尼比 1 | 隐藏端点缩放至 0.92，并将不透明度设为 0。 |
 | `.spring` | 弹簧缩放 | 0.4 秒、阻尼比 0.82 | 隐藏端点缩放至 0.88，并将不透明度设为 0。 |
+| `.morph(factor)` | 从来源控件长出 | 0.6 倍、0.28 秒、阻尼比 0.86 | 有 `layout.anchorRect` 时用同材质的玻璃从来源控件长到面板尺寸，内容后淡入；没有锚点时按 `factor` 缩放。 |
 | `.none` | 无动画 | 0 秒 | 立即展示或关闭。 |
 
 ### 9.2 动画字段
@@ -819,6 +820,8 @@ popover.show(from: presenter)
 | `duration` | 动画时长 | 0.32 秒 | 展示与程序关闭的过渡时长；初始化时负值按 0 处理。 |
 | `dampingRatio` | 阻尼比 | 1 | 小于 1 时有弹性；初始化时限制在 0.1～1。 |
 | `hiddenState` | 隐藏端点闭包 | 初始化时必传 | 接收面板 frame、容器 bounds 和 RTL 状态，返回 `PopoverVisualState`。 |
+| `scalesFromAnchor` | 锚点缩放 | `false` | 以 `layout.anchorRect` 中心为缩放原点。 |
+| `morphsFromAnchor` | 锚点长出 | `false` | 先用同材质玻璃从锚点长到面板尺寸；`.morph` 预设开启，没有锚点时回退到 `scalesFromAnchor`。 |
 
 隐藏端点闭包的三个参数如下，名称可由调用方自定义：
 

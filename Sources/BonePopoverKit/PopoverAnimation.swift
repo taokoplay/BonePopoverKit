@@ -19,14 +19,17 @@ public struct PopoverAnimation {
     public var dampingRatio: CGFloat
     /// 为 true 时以 `layout.anchorRect` 的中心为缩放原点，让面板从来源控件处展开或收回。
     public var scalesFromAnchor: Bool
+    /// 为 true 时用一个与面板同材质的玻璃从来源控件长到面板尺寸，接近系统玻璃菜单的 morph。
+    public var morphsFromAnchor: Bool
     public var hiddenState: (_ panel: CGRect, _ container: CGRect, _ isRightToLeft: Bool) -> PopoverVisualState
 
     public init(duration: TimeInterval = 0.32, dampingRatio: CGFloat = 1,
-                scalesFromAnchor: Bool = false,
+                scalesFromAnchor: Bool = false, morphsFromAnchor: Bool = false,
                 hiddenState: @escaping (CGRect, CGRect, Bool) -> PopoverVisualState) {
         self.duration = max(0, duration)
         self.dampingRatio = max(0.1, min(1, dampingRatio))
         self.scalesFromAnchor = scalesFromAnchor
+        self.morphsFromAnchor = morphsFromAnchor
         self.hiddenState = hiddenState
     }
 
@@ -66,7 +69,9 @@ public struct PopoverAnimation {
     public static func morph(_ factor: CGFloat = 0.6, duration: TimeInterval = 0.28,
                              dampingRatio: CGFloat = 0.86) -> Self {
         let clamped = factor.isFinite ? min(1, max(0, factor)) : 0.6
-        return Self(duration: duration, dampingRatio: dampingRatio, scalesFromAnchor: true) { _, _, _ in
+        // 有锚点时用玻璃从来源控件长出来；没有锚点时退回以面板中心缩放。
+        return Self(duration: duration, dampingRatio: dampingRatio,
+                    scalesFromAnchor: true, morphsFromAnchor: true) { _, _, _ in
             PopoverVisualState(transform: .init(scaleX: clamped, y: clamped), opacity: 0)
         }
     }

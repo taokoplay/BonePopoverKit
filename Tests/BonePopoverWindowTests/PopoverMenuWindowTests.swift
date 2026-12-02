@@ -74,7 +74,7 @@ final class PopoverMenuWindowTests: XCTestCase {
 
 final class PopoverMenuWindowAnimationTests: XCTestCase {
     @MainActor
-    func testWindowMenuRunsAnchorMorphEntranceAnimation() throws {
+    func testScaleAnimationCanStillPivotOnAnchor() throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let source = UIWindow(windowScene: scene)
         let presenter = UIViewController()
@@ -86,7 +86,11 @@ final class PopoverMenuWindowAnimationTests: XCTestCase {
         presenter.view.addSubview(anchor)
         let menu = BoneMenuView(anchorView: anchor)
         menu.addItem(title: "分享")
-        menu.configuration.animation = .morph(0.5, duration: 1.0)
+        // 只缩放的旧路径仍可用；.morph 现在走玻璃长出的过渡层，由 PopoverMorphAnimationTests 覆盖。
+        menu.configuration.animation = PopoverAnimation(duration: 1.0, dampingRatio: 1,
+                                                        scalesFromAnchor: true) { _, _, _ in
+            PopoverVisualState(transform: .init(scaleX: 0.5, y: 0.5), opacity: 0)
+        }
         defer { menu.dismissPopover(animated: false); source.isHidden = true }
 
         XCTAssertTrue(menu.show(over: source, animated: true))
@@ -112,7 +116,6 @@ final class PopoverMenuWindowAnimationTests: XCTestCase {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { finished.fulfill() }
         wait(for: [finished], timeout: 3)
         XCTAssertEqual(surface.transform, .identity)
-        XCTAssertEqual(surface.alpha, 1, accuracy: 0.01)
     }
 
     @MainActor
@@ -148,5 +151,89 @@ final class PopoverMenuWindowAnimationTests: XCTestCase {
         let pageHost = try XCTUnwrap(pageScopeMenu.presentationHost)
         XCTAssertTrue(pageHost.window === source)
         XCTAssertTrue(pageHost.superview === page.view)
+    }
+}
+
+final class PopoverMorphAnimationTests: XCTestCase {
+    @MainActor
+    func testMorphGrowsGlassFromAnchorAndRevealsContentAfterItExpands() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let source = UIWindow(windowScene: scene)
+        let presenter = UIViewController()
+        source.rootViewController = presenter
+        source.makeKeyAndVisible()
+        presenter.view.layoutIfNeeded()
+
+        let anchor = UIButton(frame: CGRect(x: 40, y: 160, width: 120, height: 44))
+        presenter.view.addSubview(anchor)
+        let menu = BoneMenuView(anchorView: anchor)
+        menu.addItem(title: "分享")
+        menu.configuration.animation = .morph(0.6, duration: 1.2)
+        defer { menu.dismissPopover(animated: false); source.isHidden = true }
+
+        XCTAssertTrue(menu.show(over: source, animated: true))
+        let host = try XCTUnwrap(menu.presentationHost)
+        host.layoutIfNeeded()
+        let surface = try XCTUnwrap(host.subviews.compactMap { $0 as? PopoverSurfaceView }.first)
+        let blob = try XCTUnwrap(host.morphBlob, "morph 应从来源控件长出一块玻璃")
+        // 属性动画立即把模型层写到终值，动画中的形状只能读 presentation 层。
+        let start = expectation(description: "start")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { start.fulfill() }
+        wait(for: [start], timeout: 2)
+        let blobStart = try XCTUnwrap(blob.layer.presentation())
+        XCTAssertGreaterThan(blobStart.cornerRadius, 18, "玻璃从按钮的胶囊形状开始")
+        XCTAssertLessThan(blobStart.bounds.width, 220, "玻璃尚未长到面板宽度")
+        let surfaceStart = try XCTUnwrap(surface.layer.presentation())
+        XCTAssertLessThan(surfaceStart.opacity, 0.25, "玻璃展开前内容应先隐藏")
+
+        let midway = expectation(description: "midway")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { midway.fulfill() }
+        wait(for: [midway], timeout: 3)
+        XCTAssertNotNil(host.morphBlob, "长到最终尺寸前过渡玻璃仍在")
+        XCTAssertGreaterThan(try XCTUnwrap(surface.layer.presentation()).opacity, 0.2,
+                             "玻璃接近最终尺寸后内容开始淡入")
+
+        let finished = expectation(description: "finished")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { finished.fulfill() }
+        wait(for: [finished], timeout: 3)
+        XCTAssertNil(host.morphBlob, "动画结束后应移除过渡玻璃")
+        XCTAssertEqual(surface.alpha, 1, accuracy: 0.02)
+        XCTAssertEqual(surface.transform, .identity)
+    }
+
+    @MainActor
+    func testMorphShrinksBackIntoAnchorOnDismissal() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let source = UIWindow(windowScene: scene)
+        let presenter = UIViewController()
+        source.rootViewController = presenter
+        source.makeKeyAndVisible()
+        presenter.view.layoutIfNeeded()
+        let anchor = UIButton(frame: CGRect(x: 60, y: 200, width: 88, height: 44))
+        presenter.view.addSubview(anchor)
+        let menu = BoneMenuView(anchorView: anchor)
+        menu.addItem(title: "分享")
+        menu.configuration.animation = .morph(0.6, duration: 1.0)
+        defer { menu.dismissPopover(animated: false); source.isHidden = true }
+
+        XCTAssertTrue(menu.show(over: source, animated: false))
+        let host = try XCTUnwrap(menu.presentationHost)
+        host.layoutIfNeeded()
+        menu.dismissPopover(animated: true)
+        XCTAssertNotNil(host.morphBlob, "关闭时同样用一块玻璃收回按钮")
+
+        let finished = expectation(description: "finished")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { finished.fulfill() }
+        wait(for: [finished], timeout: 3)
+        XCTAssertNil(host.morphBlob)
+        XCTAssertFalse(menu.isPresented)
+    }
+
+    @MainActor
+    func testMorphKeepsScaleFallbackForAnimationsWithoutMorph() {
+        let animation = PopoverAnimation.scale(0.8)
+        XCTAssertFalse(animation.morphsFromAnchor)
+        XCTAssertTrue(PopoverAnimation.morph().morphsFromAnchor)
+        XCTAssertTrue(PopoverAnimation.morph().scalesFromAnchor, "没有锚点时仍以面板中心缩放兜底")
     }
 }

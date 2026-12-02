@@ -6,9 +6,9 @@ BonePopoverKit 是基于 UIKit 的独立弹窗组件，通过 Swift Package 集�
 
 参数表统一采用“字段、名称、默认值、说明”，每个字段单独一行。样式、材质外观、布局、动画、窗口与交互分别配置，默认值和生效范围在对应表格中说明。
 
-底部操作列表当前统一使用 `BoneDrawerSheetView`，旧 `BoneActionSheetView` / `PopoverAction` 已删除。升级已有调用请先看 [操作列表迁移表](Migration.md#action-sheet-migration)，最近版本的功能调整见 [更新日志](../CHANGELOG.md#v0.4.0)。
+底部操作列表当前统一使用 `BoneDrawerSheetView`，旧 `BoneActionSheetView` / `PopoverAction` 已删除。升级已有调用请先看 [操作列表迁移表](Migration.md#action-sheet-migration)，最近版本的功能调整见 [更新日志](../CHANGELOG.md#v0.4.1)。
 
-`BoneMenuView`、`.menu` 配置与 `.anchored` 位置随 `v0.2.0` 发布。`v0.3.0` 新增共享菜单项与 iOS 26 原生导航菜单；`v0.4.0` 新增玻璃交互、锚点形变动画与 `presentationScope`。
+`BoneMenuView`、`.menu` 配置与 `.anchored` 位置随 `v0.2.0` 发布。`v0.3.0` 新增共享菜单项与 iOS 26 原生导航菜单；`v0.4.0` 新增玻璃交互与 `presentationScope`；`v0.4.1` 让菜单玻璃从按钮长出来。
 
 ## 目录
 
@@ -47,9 +47,9 @@ BonePopoverKit 是基于 UIKit 的独立弹窗组件，通过 Swift Package 集�
 | 原生液态玻璃 | 使用包含对应 API 的新 SDK 和编译器构建，运行于 iOS 26+ |
 | Duo 折叠 / 摄像头保留区域 | 使用 Xcode 27.1 / Swift 6.4 构建，运行于 iOS 27.1+ |
 
-Xcode 中选择 **File → Add Package Dependencies**，输入 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.4.0`，再给 App target 添加 `BonePopoverKit` library product。
+Xcode 中选择 **File → Add Package Dependencies**，输入 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.4.1`，再给 App target 添加 `BonePopoverKit` library product。
 
-其他 Swift Package 可使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.4.0"))`，并为调用组件的 target 添加同名 product。本地开发可用 Add Local 选择组件目录，或使用 `.package(path: "../BonePopoverKit")`。需要跟随开发分支时使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", branch: "main")`。
+其他 Swift Package 可使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.4.1"))`，并为调用组件的 target 添加同名 product。本地开发可用 Add Local 选择组件目录，或使用 `.package(path: "../BonePopoverKit")`。需要跟随开发分支时使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", branch: "main")`。
 
 业务文件导入：
 
@@ -410,7 +410,7 @@ menu.setItemEnabled(true, at: IndexPath(row: 1, section: 0))
 | 自定义阴影 | opacity 0.16、radius 16、offset `(0, 6)`；原生玻璃使用系统阴影 |
 | 遮罩 / 外部点击 | 无视觉压暗。默认点内容区、导航栏或标签栏时只收起自绘菜单 |
 | 抓手 / 滑动关闭 | 均关闭 |
-| 动画 | `.morph(0.6, duration: 0.28, dampingRatio: 0.86)`，从来源按钮处放大展开 |
+| 动画 | `.morph(0.6, duration: 0.28, dampingRatio: 0.86)`：玻璃从来源按钮长成面板，内容后淡入 |
 | 行字体 / 行内边距 | 17 点系统字体；上下 12、leading/trailing 各 16 点；最小行高 48 点 |
 | 分组标题 | 13 点 semibold、secondaryLabel、natural 对齐；最小高度 28 点 |
 | 滚动 | 组件初始化时 `scrollsOverflow = false`，由内部表格负责限高滚动 |
@@ -598,7 +598,7 @@ popover.show(from: presenter)
 | `.centerDialog` | 居中 | 420 点 | 缩放 | 关 |
 | `.topBanner` | 顶部 | 560 点 | 顶部滑入 | 开，自动向上 |
 | `.sidePanel` | trailing 侧，高度填满 | 400 点 | trailing 侧滑入 | 开，自动向外 |
-| `.menu` | 来源控件下方，空间不足翻上 | 320 点，默认固定 260 点 | 从来源控件放大展开（0.28 秒） | 关 |
+| `.menu` | 来源控件下方，空间不足翻上 | 320 点，默认固定 260 点 | 玻璃从来源控件长出（0.28 秒） | 关 |
 
 通用 `.bottomSheet` 使用纯色表面、圆角 16 点仅顶部两角、贴底无外部留白，宽度取所在可用区并受 560 点上限约束，默认不显示背景遮罩和抓手，也不叠加阴影，内置标题默认居中。`BoneDrawerSheetView` 在此基础上使用分组面板底色并显示抓手；其标题与两侧按钮布局由 `sheetConfig.headerInset` 和 `titleAlignment` 控制。`.topBanner` 的背景遮罩透明度默认是 0.12，不会自动消失；`.centerDialog` 和 `.sidePanel` 默认 0.32。
 
@@ -1130,7 +1130,7 @@ xcodegen generate --spec Examples/BonePopoverDemo/project.yml
 
 ### 14.4 已验证到什么程度
 
-`v0.4.0` 在 iOS 26 验证了玻璃交互开关、锚点形变动画与展示范围的窗口托管测试，菜单 Demo UI **8/8** 通过，核心回归仅剩已记录的 Toast 间距基线失败，Swift 6 / iOS 15 部署目标类型检查通过。结果见 [交互动画与展示范围验证记录](Validation.md#glass-motion-scope)。
+`v0.4.1` 在 iOS 26 验证了玻璃交互开关、从按钮长出的 morph、收回与展示范围的窗口托管测试，菜单 Demo UI **8/8** 通过，核心回归仅剩已记录的 Toast 间距基线失败，Swift 6 / iOS 15 部署目标类型检查通过。结果见 [交互动画与展示范围验证记录](Validation.md#glass-motion-scope)。
 
 `v0.3.0` 在 iOS 26.0 验证了 5 项菜单 UI 用例，在 iOS 18.6 验证了导航菜单回退。完整回归结果与 Toast 基线对照见 [原生导航菜单验证记录](Validation.md#navigation-menu)。
 

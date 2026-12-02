@@ -15,6 +15,9 @@ final class PopoverSurfaceView: UIView {
     private let effectView = UIVisualEffectView()
     private let foregroundView = UIView()
     private var customBackgroundView: UIView?
+    /// 当前生效的材质，供入场 morph 的过渡层复用。
+    private(set) var currentEffect: UIVisualEffect?
+    private(set) var currentEffectColor: UIColor = .clear
     private var radius: CGFloat = 24
     private var cornerMask: CACornerMask = [.layerMinXMinYCorner, .layerMaxXMinYCorner,
                                            .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
@@ -46,6 +49,8 @@ final class PopoverSurfaceView: UIView {
         // reparent it during style changes, especially with an active text field.
         effectView.effect = material.effect
         effectView.backgroundColor = material.color
+        currentEffect = material.effect
+        currentEffectColor = material.color
         effectView.clipsToBounds = !material.isGlass
         configureEffectCorners()
         if customBackgroundView !== customBackground {

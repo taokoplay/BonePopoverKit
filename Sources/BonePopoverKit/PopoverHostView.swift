@@ -13,6 +13,8 @@ final class PopoverHostView: UIView, UIGestureRecognizerDelegate {
     private var reservedFrames: [CGRect] = []
     private var keyboardScreenFrame: CGRect?
     private var animator: UIViewPropertyAnimator?
+    private(set) var morphBlob: UIVisualEffectView?
+    private var morphContentAnimator: UIViewPropertyAnimator?
     private var animationGeneration = 0
     private var transitionCompletion: (() -> Void)?
     private var targetVisible = true
@@ -261,6 +263,20 @@ final class PopoverHostView: UIView, UIGestureRecognizerDelegate {
         let config = popover.configuration
         let reducesMotion = config.respectsReduceMotion && UIAccessibility.isReduceMotionEnabled
         let motion = reducesMotion ? PopoverAnimation.fade : config.animation
+        // 系统玻璃菜单的观感：一块同材质的玻璃从来源控件长到面板尺寸，内容在后半段淡入。
+        if animated, !reducesMotion, motion.morphsFromAnchor, let anchor = morphAnchorRect(),
+           let blob = makeMorphBlob() {
+            if visible, !hasStarted {
+                hasStarted = true
+                runMorph(blob: blob, expanding: true, anchor: anchor, motion: motion, completion: completion)
+                return
+            }
+            if !visible, dismissalDirection == nil {
+                runMorph(blob: blob, expanding: false, anchor: anchor, motion: motion, completion: completion)
+                return
+            }
+            blob.removeFromSuperview()
+        }
         let hidden: PopoverVisualState
         if !visible, let direction = dismissalDirection, !reducesMotion {
             hidden = PopoverVisualState(transform: direction.exitTransform(panel: panelFrame, container: bounds))
@@ -310,6 +326,87 @@ final class PopoverHostView: UIView, UIGestureRecognizerDelegate {
         animator.startAnimation()
     }
 
+    /// 入场 morph 的过渡层：与面板同一材质，从锚点尺寸长成面板。
+    private func makeMorphBlob() -> UIVisualEffectView? {
+        guard let popover else { return nil }
+        let blob = UIVisualEffectView(effect: surface.currentEffect)
+        blob.backgroundColor = surface.currentEffectColor
+        blob.isUserInteractionEnabled = false
+        blob.isAccessibilityElement = false
+        blob.layer.cornerCurve = .continuous
+        blob.clipsToBounds = true
+        addSubview(blob)
+        morphBlob = blob
+        return blob
+    }
+
+    private func morphAnchorRect() -> CGRect? {
+        guard let popover else { return nil }
+        let anchor = popover.resolvedPopoverLayout(in: self).anchorRect
+        guard let anchor, anchor.width > 0, anchor.height > 0,
+              anchor.minX.isFinite, anchor.minY.isFinite,
+              anchor.maxX.isFinite, anchor.maxY.isFinite,
+              panelFrame.width > 0, panelFrame.height > 0 else { return nil }
+        return anchor
+    }
+
+    private func runMorph(blob: UIVisualEffectView, expanding: Bool, anchor: CGRect,
+                          motion: PopoverAnimation, completion: @escaping () -> Void) {
+        let radius = max(0, popover?.configuration.appearance.cornerRadius ?? 14)
+        let capsule = min(anchor.width, anchor.height) / 2
+        let start = expanding ? anchor : panelFrame
+        let end = expanding ? panelFrame : anchor
+        blob.frame = start
+        blob.layer.cornerRadius = expanding ? capsule : radius
+        if expanding {
+            surface.transform = .identity
+            surface.alpha = 0
+            backdropDimmingView.alpha = 0
+            backdropGlassView.alpha = 0
+        } else {
+            // 入场未完成就被关闭时，先让面板可见，玻璃才有东西可缩回。
+            surface.transform = .identity
+            if surface.alpha < 0.5 { surface.alpha = 1 }
+        }
+        let generation = animationGeneration
+        let animator = UIViewPropertyAnimator(
+            duration: max(0, motion.duration),
+            timingParameters: UISpringTimingParameters(dampingRatio: motion.dampingRatio))
+        animator.addAnimations {
+            blob.frame = end
+            blob.layer.cornerRadius = expanding ? radius : capsule
+        }
+        animator.addAnimations {
+            self.backdropDimmingView.alpha = expanding ? self.backdropOpacity : 0
+            self.backdropGlassView.alpha = expanding && self.backdropGlassActive ? 1 : 0
+        }
+        // 内容在玻璃长到接近最终尺寸后才淡入，避免文字先出现在玻璃外面。
+        let content = UIViewPropertyAnimator(duration: max(0.01, motion.duration * 0.3), curve: .easeOut) {
+            self.surface.alpha = expanding ? 1 : 0
+        }
+        animator.addCompletion { [weak self] _ in
+            guard let self else { return }
+            self.morphBlob?.removeFromSuperview()
+            self.morphBlob = nil
+            self.morphContentAnimator?.stopAnimation(true)
+            self.morphContentAnimator = nil
+            guard self.animationGeneration == generation else { return }
+            self.animator = nil
+            self.transitionCompletion = nil
+            self.surface.transform = .identity
+            self.surface.alpha = expanding ? 1 : 0
+            completion()
+        }
+        self.animator = animator
+        self.morphContentAnimator = content
+        animator.startAnimation()
+        if expanding {
+            content.startAnimation(afterDelay: max(0, motion.duration * 0.5))
+        } else {
+            content.startAnimation()
+        }
+    }
+
     /// 把以面板中心为原点的缩放改写成以锚点中心为原点，让面板从来源控件处展开、收回。
     /// 没有锚点或缩放无效时保持原动画，不影响滑动退出的方向变换。
     private func anchoredToSource(_ state: PopoverVisualState, enabled: Bool) -> PopoverVisualState {
@@ -328,6 +425,13 @@ final class PopoverHostView: UIView, UIGestureRecognizerDelegate {
 
     private func freezeAnimation() {
         animationGeneration += 1
+        // 先取动画中的实际透明度：停止属性动画会把模型层留在终值。
+        let presentedOpacity = surface.layer.presentation()?.opacity ?? Float(surface.alpha)
+        morphBlob?.removeFromSuperview()
+        morphBlob = nil
+        morphContentAnimator?.stopAnimation(true)
+        morphContentAnimator = nil
+        surface.alpha = CGFloat(presentedOpacity)
         guard let animator else { return }
         let transform = surface.layer.presentation()?.affineTransform() ?? surface.transform
         let opacity = surface.layer.presentation()?.opacity ?? Float(surface.alpha)

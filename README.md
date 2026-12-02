@@ -4,9 +4,9 @@ BonePopoverKit 是面向 iOS 15+ 的 UIKit 弹窗组件，通过 Swift Package �
 
 内容样式、材质外观、布局、动画和关闭交互分别配置，可在显示期间调整。通过可继承的 `BonePopoverView` 和内容容器 `baseView` 构建业务弹窗，组件负责展示、布局和关闭生命周期。
 
-完整接入、参数和示例见 [使用说明](Docs/UsageGuide.md)，`v0.4.0` 的功能调整见 [更新日志](CHANGELOG.md#v0.4.0)。
+完整接入、参数和示例见 [使用说明](Docs/UsageGuide.md)，`v0.4.1` 的功能调整见 [更新日志](CHANGELOG.md#v0.4.1)。
 
-`v0.4.0` 让 iOS 26 液态玻璃响应触摸、菜单从来源按钮处放大展开，并新增 `presentationScope`：菜单默认覆盖导航栏与标签栏，点外部只收起菜单。接入方式见 [按钮旁菜单](Docs/UsageGuide.md#menu)。
+`v0.4.1` 让菜单玻璃真正从来源按钮长成面板再缩回，`v0.4.0` 起的 `presentationScope` 与玻璃交互保持不变。接入方式见 [按钮旁菜单](Docs/UsageGuide.md#menu)。
 
 | 文档 | 内容 |
 | --- | --- |
@@ -19,10 +19,10 @@ BonePopoverKit 是面向 iOS 15+ 的 UIKit 弹窗组件，通过 Swift Package �
 
 ## 安装
 
-Xcode → File → Add Package Dependencies，输入仓库地址 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.4.0`，再给 App target 添加 `BonePopoverKit` product。其他 Swift Package 可使用：
+Xcode → File → Add Package Dependencies，输入仓库地址 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.4.1`，再给 App target 添加 `BonePopoverKit` product。其他 Swift Package 可使用：
 
 ```swift
-.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.4.0"))
+.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.4.1"))
 ```
 
 本地开发也可通过 Add Local 选择组件目录，或使用 `.package(path: "../BonePopoverKit")`。需要跟随开发分支时使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", branch: "main")`。
@@ -109,7 +109,7 @@ sheet.show(from: self)
 
 ## 按钮旁菜单
 
-`BoneMenuView` 从来源按钮附近展开，支持图标、分组、选中态、禁用项与危险操作。默认宽 260 点、最大宽 320 点、四角 14 点、来源间距 8 点；优先向下，空间不足时翻到上方，长菜单内部滚动。默认无背景压暗；在独立窗口中展示，覆盖导航栏和标签栏，点外部只收起菜单并拦截该次点击。入场从来源按钮处放大展开。
+`BoneMenuView` 从来源按钮附近展开，支持图标、分组、选中态、禁用项与危险操作。默认宽 260 点、最大宽 320 点、四角 14 点、来源间距 8 点；优先向下，空间不足时翻到上方，长菜单内部滚动。默认无背景压暗；在独立窗口中展示，覆盖导航栏和标签栏，点外部只收起菜单并拦截该次点击。入场时一块同材质玻璃从来源按钮长成面板，行内容随后淡入。
 
 ```swift
 let menu = BoneMenuView(anchorView: moreButton)

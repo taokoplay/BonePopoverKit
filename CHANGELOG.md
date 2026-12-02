@@ -8,6 +8,33 @@
 
 暂无新增变更。
 
+<a id="v0.4.0"></a>
+
+## v0.4.0 — 2026-12-02
+
+### 新增与调整
+
+- 新增 `PopoverAppearance.interactiveLiquidGlass`（默认 `true`）：iOS 26 的 `UIGlassEffect` 现在开启 `isInteractive`，玻璃会随按压形变、光泽跟随手指流动。之前只设置了材质与染色，玻璃是静态的。
+- 新增 `PopoverAnimation.morph(_:duration:dampingRatio:)`：从 `layout.anchorRect` 中心放大展开、收回，接近系统玻璃菜单「从按钮长出来」的观感。`.menu` 预设与 `BoneMenuView` 默认改用它（0.6、0.28 秒、阻尼 0.86），替代几乎看不出动画的 0.96 缩放。
+- 新增 `PopoverConfiguration.presentationScope`（`.page` / `.window`）。`.window` 在源业务窗口中展示非穿透弹层，覆盖导航栏、标签栏；点击外部只收起弹层，不再触发返回、搜索或切换标签。`BoneMenuView` 与 `.menu` 预设默认 `.window` 并保留当前 key Window。
+
+### 升级提示
+
+- `presentationScope` 默认仍是 `.page`，页面内弹层行为不变；需要堵住导航栏/标签栏点击时逐处改为 `.window`，或直接改用 `BoneMenuView`。
+- `.menu` 预设的默认动画从 `.scale(0.96, 0.18)` 变为 `.morph(0.6, 0.28)`；依赖原动画数值的代码需要显式设置 `configuration.animation`。
+
+### 修复
+
+- `BoneMenuView.show(from:)` 的展示范围覆盖业务窗口的导航栏和标签栏，点击它们只收起菜单。
+
+### 验证
+
+- iPhone 17 Pro / iOS 26 核心回归 **131 项中 130 通过**，唯一失败为已记录的居中 Toast 图文间距基线。
+- 窗口托管测试 **27 项通过、1 项跳过**；菜单 Demo UI **8/8 通过**；Swift 6 / iOS 15 部署目标类型检查通过。
+- 详见 [交互动画与展示范围验证记录](Docs/Validation.md#glass-motion-scope)。
+
+使用方式见 [菜单说明](Docs/UsageGuide.md#menu) 与 [展示范围](Docs/UsageGuide.md#outside-touch)。
+
 <a id="v0.3.0"></a>
 
 ## v0.3.0 — 2026-12-01

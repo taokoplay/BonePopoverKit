@@ -24,7 +24,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let root: UIViewController = opensWindowDemo
             ? WindowDemoViewController(isAdditionalScene: activity?.userInfo?["secondary"] as? Bool ?? false)
             : DemoViewController()
-        window.rootViewController = UINavigationController(rootViewController: root)
+        if arguments.contains("--menu-chrome-demo") {
+            window.rootViewController = MenuDemoViewController.makeChromeDemo(
+                allowsMenuPenetration: arguments.contains("--menu-allow-penetration"))
+        } else {
+            window.rootViewController = UINavigationController(rootViewController: root)
+        }
         window.accessibilityIdentifier = "window-business-main"
         self.window = window
         window.makeKeyAndVisible()

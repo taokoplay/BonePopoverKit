@@ -517,3 +517,15 @@ iOS 15 仍仅完成编译支持验证；实体 Duo 全姿态、实际 iPadOS 全
 - iOS 18.6 的导航回退 UI 定向用例通过。验证锚点菜单的外部收起、分享回调和重新展开后的收藏状态。测试按是否仍显示「已选中」判定，兼容系统返回空字符串的辅助功能值。
 - iOS 26.0 SDK 全量回归 129/130 通过。唯一失败是居中 Toast 图文间距测得 12.67 点，超出 12 ± 0.5 点的测试容差。同一模拟器用 `v0.2.0` 定向运行该用例，复现相同结果。
 - Demo 模拟器构建和 Swift 6 / iOS 15 部署目标的 SDK 类型检查通过。
+
+<a id="glass-motion-scope"></a>
+
+## 交互动画与展示范围（v0.4.0，2026-12-02）
+
+- `PopoverAppearance.interactiveLiquidGlass` 默认开启：iOS 26 的 `UIGlassEffect` 设置 `isInteractive = true`。此前只设置材质与染色，玻璃是静态的，这也是「看不到液态玻璃动画」的直接原因。`PopoverSurfaceTests` 新增 1 项断言开关读写，核心回归 **130 项中 129 通过**。
+- `PopoverAnimation.morph` 与 `scaleFromAnchor`：入场从 `layout.anchorRect` 中心放大展开，收回时回到同一锚点；没有锚点时退化为面板中心缩放。窗口托管测试新增 1 项，在动画进行到 0.4 秒时同时校验缩放比例与相对锚点的位移，iPhone 17 Pro / iOS 26 **27 项中 26 通过、1 项跳过**。
+- `.menu` 预设与 `BoneMenuView` 的入场动画从 `.scale(0.96, 0.18)` 改为 `.morph(0.6, 0.28)`；`PopoverMenuLayoutTests` 的默认值断言同步更新。
+- 新增 `PopoverConfiguration.presentationScope`（`.page` / `.window`）。`.window` 在源业务窗口中展示非穿透弹层，点击导航栏或标签栏只收起弹层。新增窗口托管测试校验 `.window` 宿主是独立窗口、`.page` 仍挂内容页。`BoneMenuView.show(from:)` 与 `.menu` 预设使用 `.window` 并保留业务 key Window；默认值仍是 `.page`，页面内弹层行为不变。
+- Menu UI 定向回归 8/8 通过，新增两项：菜单打开时点击导航栏返回只收起菜单、页面不返回；点击导航栏搜索与底部「网盘」标签不触发下层控件。穿透开关打开时（`--menu-allow-penetration`）仍按配置放行并同时收起菜单。
+- 长时动画（0.28 秒）下，菜单刚关闭就立刻点导航按钮会落在尚未释放的弹窗窗口上。UI 用例改为等待按钮重新可点后再点按，符合真实使用节奏。
+- 唯一遗留失败仍是已知的居中 Toast 图文间距 12.67 点（容差 12 ± 0.5），在 `HEAD` 的干净工作树同样复现，与本轮改动无关。

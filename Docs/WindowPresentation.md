@@ -6,7 +6,7 @@
 
 | API | 覆盖范围与选择方式 |
 | --- | --- |
-| `show(from: presenter, animated:)` | 页面模式；导航/标签容器选择当前内容页的 view，不改变页面列表、不创建 Window |
+| `show(from: presenter, animated:)` | 默认挂到当前内容页；`presentationScope = .window` 时改在源业务窗口中展示，覆盖导航栏和标签栏（`BoneMenuView` 默认如此） |
 | `show(over: sourceWindow, animated:)` | 独立窗口，绑定源 Window 所属 Scene，推荐多 Window 业务使用 |
 | `show(in: scene, animated:)` | 独立窗口，明确指定 Scene，从该 Scene 找业务宿主 |
 | `show()` | 独立窗口，仅有一个前台活动 Scene 时自动选择上下文 |
@@ -14,7 +14,7 @@
 
 所有方法返回 `Bool`。实例已展示、已经附着其他控制器、源 Window 不可见/无 Scene/无根控制器、层级非法或上下文不明确时返回 false。自动入口不使用 AppDelegate.window，也不跨 Scene 猜测窗口；Scene 的 key Window 若是 SDK 弹窗，会沿会话记录找到业务宿主。没有 key 时仅接受唯一可识别的可见普通业务窗口。
 
-页面内展示使用 `show(from:)`；独立窗口使用 `show(over:)`、`show(in:)` 或 `show()`。需要在弹窗上 push 页面时，在展示前将 `configuration.window.container` 设为 `.navigation`，或调用 `show(isNav: true)`。
+页面内展示使用 `show(from:)`；需要覆盖导航栏与标签栏、让外部点击不落到导航栏或标签栏上时，把 `configuration.presentationScope` 设为 `.window`（`.menu` 预设和 `BoneMenuView` 已默认开启，使用 `.preserveCurrent` 保留业务 key Window）；独立窗口使用 `show(over:)`、`show(in:)` 或 `show()`。需要在弹窗上 push 页面时，在展示前将 `configuration.window.container` 设为 `.navigation`，或调用 `show(isNav: true)`。
 
 ```swift
 @MainActor

@@ -84,6 +84,8 @@ open class BoneMenuView: BonePopoverView {
         self.anchorView = anchorView
         super.init(nibName: nil, bundle: nil)
         configuration = .menu
+        // 菜单不需要键盘，保留当前 key window，避免抢走输入焦点。
+        configuration.window.keyPolicy = .preserveCurrent
         // 表格负责限高后的滚动，外层不再重复滚动。
         configuration.scrollsOverflow = false
     }
@@ -94,6 +96,7 @@ open class BoneMenuView: BonePopoverView {
         self.sourceRect = anchorRect
         super.init(nibName: nil, bundle: nil)
         configuration = .menu
+        configuration.window.keyPolicy = .preserveCurrent
         configuration.scrollsOverflow = false
     }
 

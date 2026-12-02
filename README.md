@@ -4,9 +4,9 @@ BonePopoverKit 是面向 iOS 15+ 的 UIKit 弹窗组件，通过 Swift Package �
 
 内容样式、材质外观、布局、动画和关闭交互分别配置，可在显示期间调整。通过可继承的 `BonePopoverView` 和内容容器 `baseView` 构建业务弹窗，组件负责展示、布局和关闭生命周期。
 
-完整接入、参数和示例见 [使用说明](Docs/UsageGuide.md)，`v0.3.0` 的功能调整见 [更新日志](CHANGELOG.md#v0.3.0)。
+完整接入、参数和示例见 [使用说明](Docs/UsageGuide.md)，`v0.4.0` 的功能调整见 [更新日志](CHANGELOG.md#v0.4.0)。
 
-`v0.3.0` 为 `BoneMenuView` 增加共享菜单项与 iOS 26 原生导航菜单。接入方式见 [按钮旁菜单](Docs/UsageGuide.md#menu)。
+`v0.4.0` 让 iOS 26 液态玻璃响应触摸、菜单从来源按钮处放大展开，并新增 `presentationScope`：菜单默认覆盖导航栏与标签栏，点外部只收起菜单。接入方式见 [按钮旁菜单](Docs/UsageGuide.md#menu)。
 
 | 文档 | 内容 |
 | --- | --- |
@@ -19,10 +19,10 @@ BonePopoverKit 是面向 iOS 15+ 的 UIKit 弹窗组件，通过 Swift Package �
 
 ## 安装
 
-Xcode → File → Add Package Dependencies，输入仓库地址 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.3.0`，再给 App target 添加 `BonePopoverKit` product。其他 Swift Package 可使用：
+Xcode → File → Add Package Dependencies，输入仓库地址 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.4.0`，再给 App target 添加 `BonePopoverKit` product。其他 Swift Package 可使用：
 
 ```swift
-.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.3.0"))
+.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.4.0"))
 ```
 
 本地开发也可通过 Add Local 选择组件目录，或使用 `.package(path: "../BonePopoverKit")`。需要跟随开发分支时使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", branch: "main")`。
@@ -53,7 +53,7 @@ alert.titleAlignment = .center // .left / .center / .right，默认 .left
 alert.show(from: self)
 ```
 
-`show(from:)` 在内容页的 view 内展示；传入导航/标签容器时自动选择当前内容页，不改变导航返回栈或标签列表。需要覆盖导航栏/标签栏或跨业务 Window 显示时使用 `show(over: sourceWindow)`，或 `show(in: scene)` 明确目标 Scene。无参 `show()` 在恰好一个前台活动 Scene 时自动选择上下文并创建独立 Window；`show(isNav: true)` 创建带导航容器的独立 Window。所有入口返回 `Bool`，展示失败不会遗留窗口。完整说明见 [独立 Window 模式](Docs/WindowPresentation.md)。
+通用弹层通过 `show(from:)` 在当前内容页内展示。`BoneMenuView.show(from:)` 在源 Scene 内以透明窗口拦截菜单外的点击，覆盖导航栏和标签栏，保留业务 key Window。显式窗口入口包括 `show(over: sourceWindow)`、`show(in: scene)` 和单一前台 Scene 时的 `show()`。`show(isNav: true)` 会创建带导航容器的独立 Window。所有入口返回 `Bool`。完整说明见 [独立 Window 模式](Docs/WindowPresentation.md)。
 
 ```swift
 let alert = BoneAlertView(title: "独立窗口", message: "显示在源窗口所属的 Scene 中。") {}
@@ -109,7 +109,7 @@ sheet.show(from: self)
 
 ## 按钮旁菜单
 
-`BoneMenuView` 从来源按钮附近展开，支持图标、分组、选中态、禁用项与危险操作。默认宽 260 点、最大宽 320 点、四角 14 点、来源间距 8 点；优先向下，空间不足时翻到上方，长菜单内部滚动。默认无背景压暗，点外部关闭并拦截该次点击。
+`BoneMenuView` 从来源按钮附近展开，支持图标、分组、选中态、禁用项与危险操作。默认宽 260 点、最大宽 320 点、四角 14 点、来源间距 8 点；优先向下，空间不足时翻到上方，长菜单内部滚动。默认无背景压暗；在独立窗口中展示，覆盖导航栏和标签栏，点外部只收起菜单并拦截该次点击。入场从来源按钮处放大展开。
 
 ```swift
 let menu = BoneMenuView(anchorView: moreButton)
@@ -190,6 +190,7 @@ BoneToastView(message: "正在加载", type: .loading, style: .center).show(from
 | `material` | 面板材质 | `.automatic` | 支持自动、纯色、系统模糊和原生液态玻璃。 |
 | `backgroundColor` | 面板背景色 | `.secondarySystemBackground` | 用于纯色材质及降低透明度时的回退。 |
 | `tintColor` | 玻璃染色 | `nil` | 原生液态玻璃的染色；模糊回退效果可能不同。 |
+| `interactiveLiquidGlass` | 玻璃交互 | `true` | iOS 26 玻璃随按压形变、光泽跟随手指；关闭后为静态玻璃。 |
 | `cornerRadius` | 面板圆角 | 24 点 | 面板内容与材质轮廓的圆角半径。 |
 | `maskedCorners` | 圆角作用角 | 四角 | 仅这些角应用圆角，映射 `CALayer.maskedCorners`；底部 sheet 通常只圆顶部两角。 |
 | `borderColor` | 边框颜色 | `.separator` | 面板前景边框的颜色。 |
@@ -300,7 +301,7 @@ popover.configuration.allowsEventPenetration = true
 popover.configuration.autoHideWhenPenetrated = true // 同一次外部点击也关闭弹窗
 ```
 
-穿透模式下外部点击交给底层页面：`autoHideWhenPenetrated = false` 保留弹窗，`true` 在真实外部点击结束后请求关闭。`dismissOnBackdropTap` 只控制不穿透时的外部点击，不与穿透模式叠加。外部点击、穿透自动关闭、滑动和辅助功能退出请求经过 `shouldDismiss`；程序关闭及内置确认、取消按钮的直接关闭不经过该拦截。若拦截穿透关闭，底层页面仍会收到点击。穿透仅发生在传入 `show(from:)` 的容器区域内。开穿透时辅助功能也不再把该浮层当作模态。
+穿透模式下外部点击交给底层页面。`autoHideWhenPenetrated = false` 保留弹窗，`true` 在真实外部点击结束后请求关闭。`dismissOnBackdropTap` 控制默认拦截模式下的外部关闭。外部点击、穿透自动关闭、滑动和辅助功能退出请求经过 `shouldDismiss`。程序关闭及内置确认、取消按钮直接关闭。通用页面弹层的触摸范围是内容页，窗口级菜单覆盖源业务窗口。穿透时浮层退出辅助功能模态。
 
 `allowedSwipeDirections` 支持 `.all`、`.horizontal`、`.vertical`、`.none`，以及任意上下左右组合。显式方向是物理方向，不随 RTL 翻转。默认 `.automatic` 按位置选择：底部向下、顶部向上、两侧向外；居中开启拖拽后为四向。
 

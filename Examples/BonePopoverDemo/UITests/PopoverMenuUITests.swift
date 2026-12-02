@@ -2,11 +2,11 @@ import XCTest
 
 final class PopoverMenuUITests: XCTestCase {
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(arguments: [String] = ["--demo-home", "--demo-scene", "23"]) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["--demo-home", "--demo-scene", "23"]
+        app.launchArguments = arguments
         app.launch()
         // 页面完成 push 后再点按，避免冷启动时在导航转场中命中旧位置。
         XCTAssertTrue(app.otherElements["menu-screen-ready"].waitForExistence(timeout: 10))
@@ -99,6 +99,67 @@ final class PopoverMenuUITests: XCTestCase {
         }
         outsideTap.tap()
         waitUntil { !favorite.exists }
+    }
+
+
+    @MainActor
+    func testWindowMenuBlocksNavigationBackTap() {
+        let app = launch()
+        let back = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(back.exists)
+        let backFrame = back.frame
+        _ = open("menu-anchor-top", in: app)
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: backFrame.midX, dy: backFrame.midY)).tap()
+        XCTAssertTrue(app.tables["menu-table"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.otherElements["menu-screen-ready"].exists)
+    }
+
+    @MainActor
+    func testPageMenuConsumesNavigationAndTabBarTaps() {
+        let app = launch(arguments: ["--demo-home", "--menu-chrome-demo"])
+        let search = app.buttons["menu-chrome-search"].firstMatch
+        let cloudTab = app.tabBars.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ OR label == %@", "menu-chrome-cloud-tab", "网盘")).firstMatch
+        let searchAlert = app.alerts["搜索"]
+        let cloudPage = app.staticTexts["menu-chrome-cloud-page"]
+        let table = app.tables["menu-table"]
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+
+        XCTAssertTrue(search.isHittable)
+        let searchFrame = search.frame
+        _ = open("menu-anchor-top", in: app)
+        origin.withOffset(CGVector(dx: searchFrame.midX, dy: searchFrame.midY)).tap()
+        XCTAssertFalse(searchAlert.exists)
+        XCTAssertTrue(table.waitForNonExistence(timeout: 5))
+        // 关闭动画结束、菜单窗口释放后按钮才真正可点。
+        waitUntil { search.isHittable }
+        search.tap()
+        XCTAssertTrue(searchAlert.waitForExistence(timeout: 5))
+        searchAlert.buttons["取消"].tap()
+        XCTAssertTrue(searchAlert.waitForNonExistence(timeout: 5))
+
+        XCTAssertTrue(cloudTab.isHittable)
+        let cloudFrame = cloudTab.frame
+        _ = open("menu-anchor-top", in: app)
+        origin.withOffset(CGVector(dx: cloudFrame.midX, dy: cloudFrame.midY)).tap()
+        XCTAssertFalse(cloudPage.exists)
+        XCTAssertTrue(table.waitForNonExistence(timeout: 5))
+        waitUntil { cloudTab.isHittable }
+        cloudTab.tap()
+        XCTAssertTrue(cloudPage.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testMenuCanPassThroughNavigationTapAndDismissWhenEnabled() {
+        let app = launch(arguments: ["--demo-home", "--menu-chrome-demo", "--menu-allow-penetration"])
+        let search = app.buttons["menu-chrome-search"].firstMatch
+        XCTAssertTrue(search.isHittable)
+        let frame = search.frame
+        _ = open("menu-anchor-top", in: app)
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+        XCTAssertTrue(app.alerts["搜索"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tables["menu-table"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor

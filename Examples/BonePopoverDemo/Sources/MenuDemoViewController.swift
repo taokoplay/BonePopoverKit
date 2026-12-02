@@ -93,6 +93,42 @@ final class MenuDemoViewController: UIViewController {
         return button
     }
 
+    private var allowsMenuPenetration = false
+
+    static func makeChromeDemo(allowsMenuPenetration: Bool) -> UITabBarController {
+        let menu = MenuDemoViewController()
+        menu.allowsMenuPenetration = allowsMenuPenetration
+        let navigation = UINavigationController(rootViewController: menu)
+        navigation.tabBarItem = UITabBarItem(title: "菜单", image: UIImage(systemName: "list.bullet"), tag: 0)
+        let search = UIAction(title: "搜索", image: UIImage(systemName: "magnifyingglass")) { [weak menu] _ in
+            let alert = UIAlertController(title: "搜索", message: nil, preferredStyle: .alert)
+            alert.addTextField()
+            alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+            menu?.present(alert, animated: true)
+        }
+        let searchButton = UIBarButtonItem(primaryAction: search)
+        searchButton.accessibilityIdentifier = "menu-chrome-search"
+        menu.navigationItem.leftBarButtonItem = searchButton
+
+        let cloud = UIViewController()
+        cloud.view.backgroundColor = .systemBackground
+        let pageLabel = UILabel()
+        pageLabel.text = "网盘页面"
+        pageLabel.accessibilityIdentifier = "menu-chrome-cloud-page"
+        pageLabel.translatesAutoresizingMaskIntoConstraints = false
+        cloud.view.addSubview(pageLabel)
+        NSLayoutConstraint.activate([
+            pageLabel.centerXAnchor.constraint(equalTo: cloud.view.centerXAnchor),
+            pageLabel.centerYAnchor.constraint(equalTo: cloud.view.centerYAnchor)
+        ])
+        cloud.tabBarItem = UITabBarItem(title: "网盘", image: UIImage(systemName: "externaldrive"), tag: 1)
+        cloud.tabBarItem.accessibilityIdentifier = "menu-chrome-cloud-tab"
+
+        let tabs = UITabBarController()
+        tabs.viewControllers = [navigation, cloud]
+        return tabs
+    }
+
     private func configureNavigationMenu() {
         let image = UIImage(systemName: "ellipsis")
         let item: UIBarButtonItem
@@ -162,6 +198,8 @@ final class MenuDemoViewController: UIViewController {
     private func showMenu(from button: UIButton, long: Bool = false, over window: UIWindow? = nil) {
         currentMenu?.dismissPopover(animated: false)
         let menu = BoneMenuView(anchorView: button)
+        menu.configuration.allowsEventPenetration = allowsMenuPenetration
+        menu.configuration.autoHideWhenPenetrated = allowsMenuPenetration
         if long {
             menu.setItems((1...24).map { index in
                 BoneMenuView.Item(title: "菜单项目 \(index)", icon: UIImage(systemName: "doc.text"),

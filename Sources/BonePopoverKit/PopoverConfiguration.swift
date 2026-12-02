@@ -15,6 +15,9 @@ public struct PopoverAppearance {
     public var material: Material = .automatic
     public var backgroundColor: UIColor = .secondarySystemBackground
     public var tintColor: UIColor? = nil
+    /// iOS 26 液态玻璃是否响应触摸：开启后玻璃随手指按压形变并流动光泽。
+    /// 关闭时保留静态玻璃材质；更早的系统没有该能力，忽略此开关。
+    public var interactiveLiquidGlass: Bool = true
     public var cornerRadius: CGFloat = 24
     public var borderColor: UIColor = .separator
     public var borderWidth: CGFloat = 0
@@ -58,6 +61,14 @@ public struct PopoverAppearance {
         value.material = .liquidGlass
         return value
     }
+}
+
+/// 非穿透弹层的展示范围。
+public enum PopoverPresentationScope: Sendable {
+    /// 覆盖整个业务窗口，包含导航栏与标签栏；外部点击由弹层拦截或关闭。
+    case window
+    /// 只覆盖当前内容页；导航栏与标签栏仍可交互，外部点击也会落到它们身上。
+    case page
 }
 
 public enum PopoverPlacement: Sendable {
@@ -112,6 +123,9 @@ public struct PopoverConfiguration {
     public var interfaceStyle: UIUserInterfaceStyle = .unspecified
     /// 独立窗口的创建选项；每次展示保存快照，页面模式不使用这些选项。
     public var window = PopoverWindowConfiguration()
+    /// 默认只覆盖当前内容页，保持导航栏和标签栏可交互；需要把外部点击限制在弹层内时设为 `.window`。
+    /// `.menu` 预设与 `BoneMenuView` 默认使用 `.window`，其余组件按业务需要开启。
+    public var presentationScope: PopoverPresentationScope = .page
     public var layout = PopoverLayout()
     public var animation = PopoverAnimation.slide(.bottom)
     /// Controls the dimming color only, independently of outside touch handling.
@@ -180,7 +194,10 @@ public struct PopoverConfiguration {
         value.showsBackdrop = false
         value.allowsDragToDismiss = false
         value.scrollsOverflow = true
-        value.animation = .scale(0.96, duration: 0.18, dampingRatio: 1)
+        // 菜单是窗口级弹层：点击导航栏和标签栏也只收起菜单。
+        value.presentationScope = .window
+        // 从来源按钮的位置放大展开，接近系统玻璃菜单的观感，避免 0.96 缩放几乎看不出动画。
+        value.animation = .morph(0.6, duration: 0.28, dampingRatio: 0.86)
         value.contentStyle.contentInsets = .zero
         value.contentStyle.titleFont = .systemFont(ofSize: 13, weight: .semibold)
         value.contentStyle.titleColor = .secondaryLabel

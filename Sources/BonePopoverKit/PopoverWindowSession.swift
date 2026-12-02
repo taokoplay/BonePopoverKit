@@ -15,6 +15,7 @@ final class PopoverWindowSession {
     weak var previousFirstResponder: UIView?
     private(set) var state: State = .preparing
     private var outsideObserver: PopoverOutsideTapObserver?
+    private var sourceViewObserver: SourceViewObserver?
 
     init(identifier: UUID, popover: BonePopoverView, source: UIWindow,
          configuration: PopoverWindowConfiguration, level: UIWindow.Level, scene: UIWindowScene) {
@@ -67,6 +68,30 @@ final class PopoverWindowSession {
         configurationDidChange()
     }
 
+    /// 页面发起的菜单随来源页离开窗口清理。
+    func observeRemoval(of view: UIView) {
+        let observer = SourceViewObserver()
+        observer.isHidden = true
+        observer.isUserInteractionEnabled = false
+        observer.onDetach = { [weak self] in
+            guard let self, self.state != .finished else { return }
+            self.popover?.dismissPopover(animated: false, reason: .hostRemoved)
+        }
+        sourceViewObserver = observer
+        view.addSubview(observer)
+    }
+
+    private final class SourceViewObserver: UIView {
+        var onDetach: (() -> Void)?
+        private var wasAttached = false
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil { wasAttached = true }
+            else if wasAttached { onDetach?() }
+        }
+    }
+
     func configurationDidChange() {
         guard state == .visible else { return }
         let observes = popover.map {
@@ -99,9 +124,14 @@ final class PopoverWindowSession {
     func finish(restoringFocus: Bool = true) -> Bool {
         guard state != .finished else { return false }
         state = .finished
+        let tracksSourcePage = sourceViewObserver != nil
+        sourceViewObserver?.onDetach = nil
+        sourceViewObserver?.removeFromSuperview()
+        sourceViewObserver = nil
         outsideObserver?.invalidate()
         outsideObserver = nil
-        return PopoverWindowCoordinator.shared.remove(self, restoringFocus: restoringFocus)
+        let restoredKey = PopoverWindowCoordinator.shared.remove(self, restoringFocus: restoringFocus)
+        return restoredKey || (restoringFocus && tracksSourcePage && previousKeyWindow?.isKeyWindow == true)
     }
 
     static func firstResponder(in view: UIView) -> UIView? {

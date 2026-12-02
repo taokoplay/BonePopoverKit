@@ -6,9 +6,9 @@ BonePopoverKit 是基于 UIKit 的独立弹窗组件，通过 Swift Package 集�
 
 参数表统一采用“字段、名称、默认值、说明”，每个字段单独一行。样式、材质外观、布局、动画、窗口与交互分别配置，默认值和生效范围在对应表格中说明。
 
-底部操作列表当前统一使用 `BoneDrawerSheetView`，旧 `BoneActionSheetView` / `PopoverAction` 已删除。升级已有调用请先看 [操作列表迁移表](Migration.md#action-sheet-migration)，最近版本的功能调整见 [更新日志](../CHANGELOG.md#v0.3.0)。
+底部操作列表当前统一使用 `BoneDrawerSheetView`，旧 `BoneActionSheetView` / `PopoverAction` 已删除。升级已有调用请先看 [操作列表迁移表](Migration.md#action-sheet-migration)，最近版本的功能调整见 [更新日志](../CHANGELOG.md#v0.4.0)。
 
-`BoneMenuView`、`.menu` 配置与 `.anchored` 位置随 `v0.2.0` 发布。`v0.3.0` 新增共享菜单项与 iOS 26 原生导航菜单。
+`BoneMenuView`、`.menu` 配置与 `.anchored` 位置随 `v0.2.0` 发布。`v0.3.0` 新增共享菜单项与 iOS 26 原生导航菜单；`v0.4.0` 新增玻璃交互、锚点形变动画与 `presentationScope`。
 
 ## 目录
 
@@ -47,9 +47,9 @@ BonePopoverKit 是基于 UIKit 的独立弹窗组件，通过 Swift Package 集�
 | 原生液态玻璃 | 使用包含对应 API 的新 SDK 和编译器构建，运行于 iOS 26+ |
 | Duo 折叠 / 摄像头保留区域 | 使用 Xcode 27.1 / Swift 6.4 构建，运行于 iOS 27.1+ |
 
-Xcode 中选择 **File → Add Package Dependencies**，输入 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.3.0`，再给 App target 添加 `BonePopoverKit` library product。
+Xcode 中选择 **File → Add Package Dependencies**，输入 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.4.0`，再给 App target 添加 `BonePopoverKit` library product。
 
-其他 Swift Package 可使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.3.0"))`，并为调用组件的 target 添加同名 product。本地开发可用 Add Local 选择组件目录，或使用 `.package(path: "../BonePopoverKit")`。需要跟随开发分支时使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", branch: "main")`。
+其他 Swift Package 可使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.4.0"))`，并为调用组件的 target 添加同名 product。本地开发可用 Add Local 选择组件目录，或使用 `.package(path: "../BonePopoverKit")`。需要跟随开发分支时使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", branch: "main")`。
 
 业务文件导入：
 
@@ -100,7 +100,7 @@ func showSaveConfirmation(from presenter: UIViewController) {
 
 展示方法返回 `Bool`。同一实例已经展示、已有父控制器、正在被其他方式呈现、宿主未上屏或场景不明确时，不应继续假定展示成功。
 
-**覆盖范围取决于入口。** `show(from:)` 在内容页的 view 内展示；传入导航栏或标签栏容器时，自动选择当前内容页作为宿主，避免把弹层加入导航返回栈或标签列表。需要覆盖导航栏、标签栏及整个业务窗口时使用 `show(over: sourceWindow)`，或用 `show(in: scene)` 明确目标 Scene。层级、输入接管、导航、恢复与多 Scene 规则见 [独立 Window 模式](WindowPresentation.md)。窗口创建选项统一在 `configuration.window` 设置，本次展示保存快照；内容样式和交互配置可在显示期间修改。
+**覆盖范围取决于组件和入口。** 通用弹层的 `show(from:)` 以当前内容页的 view 为宿主。`BoneMenuView.show(from:)` 在源 Scene 内使用非 key 的透明窗口，覆盖导航栏与标签栏。其他弹层需要覆盖整个窗口时可用 `show(over: sourceWindow)` 或 `show(in: scene)`。显式窗口展示的创建选项保存在 `configuration.window`。层级、输入与多 Scene 规则见 [独立 Window 模式](WindowPresentation.md)。
 
 关闭使用 `hidden(_:)` 或 `dismissPopover(...)`，不要用系统的 `dismiss(animated:)` 代替：
 
@@ -408,9 +408,9 @@ menu.setItemEnabled(true, at: IndexPath(row: 1, section: 0))
 | 高度 / 外边距 | `.content` / 四边 12 点 |
 | 材质 / 圆角 | `.automatic` / 四角 14 点 |
 | 自定义阴影 | opacity 0.16、radius 16、offset `(0, 6)`；原生玻璃使用系统阴影 |
-| 遮罩 / 外部点击 | 无视觉压暗，拦截外部点击并关闭 |
+| 遮罩 / 外部点击 | 无视觉压暗。默认点内容区、导航栏或标签栏时只收起自绘菜单 |
 | 抓手 / 滑动关闭 | 均关闭 |
-| 动画 | `.scale(0.96, duration: 0.18, dampingRatio: 1)` |
+| 动画 | `.morph(0.6, duration: 0.28, dampingRatio: 0.86)`，从来源按钮处放大展开 |
 | 行字体 / 行内边距 | 17 点系统字体；上下 12、leading/trailing 各 16 点；最小行高 48 点 |
 | 分组标题 | 13 点 semibold、secondaryLabel、natural 对齐；最小高度 28 点 |
 | 滚动 | 组件初始化时 `scrollsOverflow = false`，由内部表格负责限高滚动 |
@@ -435,7 +435,7 @@ if #available(iOS 26.0, *) {
 }
 ```
 
-普通导航和 iOS 15–18 可将同一组菜单项传给 `BoneMenuView(anchorView:)` 的 `setItems(_:)`。需要让整个窗口（含导航栏）的外部点击关闭菜单时，用 `show(over:)`。
+普通导航和 iOS 26 之前的系统可将同一组菜单项传给 `BoneMenuView(anchorView:)` 的 `setItems(_:)`，再调用 `show(from:)`。默认点到业务窗口内的菜单外区域时只收起菜单。需要指定窗口层级或容器时使用 `show(over:)`。
 
 原生菜单映射分组、图标、选中、禁用和危险状态。`.highlighted` 使用系统标准行外观，`dismissesPopover: false` 请求 UIKit 保持菜单打开。原生菜单的布局、材质和回调时机遵循系统行为。需要自定义这些行为时可直接展示 `BoneMenuView`。
 
@@ -548,6 +548,7 @@ popover.configuration.appearance.backdropGlassStyle = .systemThinMaterial
 | `material` | 面板材质 | `.automatic` | 支持自动、纯色、系统模糊和原生液态玻璃。 |
 | `backgroundColor` | 面板背景色 | `.secondarySystemBackground` | 用于纯色材质及降低透明度时的回退。 |
 | `tintColor` | 玻璃染色 | `nil` | 原生液态玻璃的染色；模糊回退效果可能不同。 |
+| `interactiveLiquidGlass` | 玻璃交互 | `true` | iOS 26 原生玻璃随按压形变、光泽跟随手指流动；关闭后保留静态玻璃。 |
 | `cornerRadius` | 面板圆角 | 24 点 | 面板内容与材质轮廓的圆角半径。 |
 | `maskedCorners` | 圆角作用角 | 四角 | 仅这些角应用圆角，映射 CALayer 的 maskedCorners；底部 sheet 可只圆顶部两角。 |
 | `borderColor` | 边框颜色 | `.separator` | 面板前景边框的颜色。 |
@@ -597,7 +598,7 @@ popover.show(from: presenter)
 | `.centerDialog` | 居中 | 420 点 | 缩放 | 关 |
 | `.topBanner` | 顶部 | 560 点 | 顶部滑入 | 开，自动向上 |
 | `.sidePanel` | trailing 侧，高度填满 | 400 点 | trailing 侧滑入 | 开，自动向外 |
-| `.menu` | 来源控件下方，空间不足翻上 | 320 点，默认固定 260 点 | 缩放 0.96（0.18 秒） | 关 |
+| `.menu` | 来源控件下方，空间不足翻上 | 320 点，默认固定 260 点 | 从来源控件放大展开（0.28 秒） | 关 |
 
 通用 `.bottomSheet` 使用纯色表面、圆角 16 点仅顶部两角、贴底无外部留白，宽度取所在可用区并受 560 点上限约束，默认不显示背景遮罩和抓手，也不叠加阴影，内置标题默认居中。`BoneDrawerSheetView` 在此基础上使用分组面板底色并显示抓手；其标题与两侧按钮布局由 `sheetConfig.headerInset` 和 `titleAlignment` 控制。`.topBanner` 的背景遮罩透明度默认是 0.12，不会自动消失；`.centerDialog` 和 `.sidePanel` 默认 0.32。
 
@@ -682,6 +683,7 @@ alert.show(from: presenter)
 | `appearance.backdropOpacity` | 遮罩不透明度 | 0.32 | 遮罩的视觉浓度；顶部通知预设为 0.12。 |
 | `appearance.backdropGlass` | 玻璃遮罩 | `false` | 是否在压暗层之外叠加背景模糊；与 backdropOpacity 独立，需同时开启 showsBackdrop。 |
 | `appearance.backdropGlassStyle` | 玻璃遮罩材质 | `.systemUltraThinMaterial` | 玻璃开启时使用的模糊材质。 |
+| `presentationScope` | 展示范围 | `.page` | `.page` 只覆盖内容页；`.window` 覆盖整个业务窗口（含导航栏、标签栏），外部点击不会落到它们身上。`.menu` 预设与 `BoneMenuView` 默认 `.window`。 |
 | `dismissOnBackdropTap` | 外部点击关闭 | `true` | 不穿透时，点击面板外部是否请求关闭；输入框预设为 `false`。 |
 | `allowsEventPenetration` | 外部触摸穿透 | `false` | 是否让面板外部触摸进入底层页面或窗口。 |
 | `autoHideWhenPenetrated` | 穿透后关闭 | `false` | 穿透模式下，真实点击结束后是否同时请求关闭。 |
@@ -699,6 +701,8 @@ alert.show(from: presenter)
 | 点击传给底层，同时关闭弹窗 | 任意 | `true` | 不参与 | `true` | 是 |
 
 **透明背景不等于触摸穿透。** `showsBackdrop = false` 或 `backdropOpacity = 0` 只改变视觉；不穿透时仍有透明点击层，可以关闭弹窗或拦截外部操作。
+
+**导航栏和标签栏也属于「外部」。** 默认 `.page` 范围只覆盖内容页，点导航栏返回、搜索或底部标签仍会触发业务控件。需要「点哪里都只收起弹层」时设置 `configuration.presentationScope = .window`：弹层改在源业务窗口的透明窗口中展示，覆盖导航栏与标签栏，点击外部只收起，不穿透到底层。`BoneMenuView` 和 `.menu` 预设已经默认使用 `.window`；抽屉、确认框等按业务需要自行开启。`allowsEventPenetration = true` 时仍保留穿透，`.window` 不改变该语义。
 
 ### 7.2 隐藏背景但允许点外部关闭
 
@@ -1126,7 +1130,9 @@ xcodegen generate --spec Examples/BonePopoverDemo/project.yml
 
 ### 14.4 已验证到什么程度
 
-`v0.3.0` 在 iOS 26.0 验证了 5 项菜单 UI 用例，在 iOS 18.6 验证了导航菜单回退，并通过 Swift 6 / iOS 15 部署目标的 SDK 类型检查。完整回归结果与 Toast 基线对照见 [原生导航菜单验证记录](Validation.md#navigation-menu)。
+`v0.4.0` 在 iOS 26 验证了玻璃交互开关、锚点形变动画与展示范围的窗口托管测试，菜单 Demo UI **8/8** 通过，核心回归仅剩已记录的 Toast 间距基线失败，Swift 6 / iOS 15 部署目标类型检查通过。结果见 [交互动画与展示范围验证记录](Validation.md#glass-motion-scope)。
+
+`v0.3.0` 在 iOS 26.0 验证了 5 项菜单 UI 用例，在 iOS 18.6 验证了导航菜单回退。完整回归结果与 Toast 基线对照见 [原生导航菜单验证记录](Validation.md#navigation-menu)。
 
 `v0.2.0` 的菜单独立 Window 测试和真机 Demo 构建、安装、启动结果见 [按钮旁菜单验证记录](Validation.md#menu)。
 

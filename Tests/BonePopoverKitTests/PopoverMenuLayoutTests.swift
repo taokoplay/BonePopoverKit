@@ -252,10 +252,11 @@ final class PopoverMenuLayoutTests: XCTestCase {
         XCTAssertEqual(configuration.contentStyle.titleColor, .secondaryLabel)
         XCTAssertEqual(configuration.contentStyle.titleAlignment, .natural)
         XCTAssertEqual(configuration.contentStyle.buttonFont, .systemFont(ofSize: 17))
-        XCTAssertEqual(configuration.animation.duration, 0.18)
-        XCTAssertEqual(configuration.animation.dampingRatio, 1)
+        XCTAssertEqual(configuration.animation.duration, 0.28)
+        XCTAssertEqual(configuration.animation.dampingRatio, 0.86)
+        XCTAssertTrue(configuration.animation.scalesFromAnchor)
         let hidden = configuration.animation.hiddenState(.zero, .zero, false)
-        XCTAssertEqual(hidden.transform, CGAffineTransform(scaleX: 0.96, y: 0.96))
+        XCTAssertEqual(hidden.transform, CGAffineTransform(scaleX: 0.6, y: 0.6))
         XCTAssertEqual(hidden.opacity, 0)
 
         configuration.allowsDragToDismiss = true

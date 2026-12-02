@@ -138,6 +138,8 @@ final class PopoverSurfaceView: UIView {
             if #available(iOS 26.0, *) {
                 let effect = UIGlassEffect(style: .regular)
                 effect.tintColor = appearance.tintColor
+                // 交互动效：按住面板时玻璃才完成下沉、光泽跟随手指流动。
+                effect.isInteractive = appearance.interactiveLiquidGlass
                 return (effect, .clear, true)
             }
             #endif

@@ -153,4 +153,23 @@ final class PopoverSurfaceTests: XCTestCase {
         }
         XCTAssertNotNil(surface.layer.shadowPath)
     }
+
+    /// iOS 26 玻璃默认响应触摸；关闭后保留静态材质，且不影响更早系统。
+    @MainActor
+    func testLiquidGlassInteractionFollowsAppearanceToggle() throws {
+        let surface = PopoverSurfaceView(frame: CGRect(x: 0, y: 0, width: 320, height: 200))
+        var appearance = PopoverAppearance.liquidGlass
+        appearance.interactiveLiquidGlass = true
+        surface.apply(appearance, reduceTransparency: false, customBackground: nil)
+        let effect = try XCTUnwrap(surface.subviews.compactMap { $0 as? UIVisualEffectView }.first)
+        if #available(iOS 26.0, *) {
+            let glass = try XCTUnwrap(effect.effect as? UIGlassEffect)
+            XCTAssertTrue(glass.isInteractive)
+            appearance.interactiveLiquidGlass = false
+            surface.apply(appearance, reduceTransparency: false, customBackground: nil)
+            XCTAssertFalse(try XCTUnwrap(effect.effect as? UIGlassEffect).isInteractive)
+        } else {
+            XCTAssertFalse(effect.effect is UIGlassEffect)
+        }
+    }
 }

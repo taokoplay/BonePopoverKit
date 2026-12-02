@@ -156,13 +156,23 @@ open class BonePopoverView: UIViewController {
         hostView?.setNeedsLayout()
     }
 
-    /// 页面内展示，覆盖范围为传入控制器的 view；不会创建独立 Window。
-    /// 传入导航或标签容器时，在其当前内容页内展示，不改变容器管理的页面列表。
+    var coversSourceWindowWhenShownFromPage: Bool {
+        configuration.presentationScope == .window && !configuration.allowsEventPenetration
+    }
+
+    /// `presentationScope = .window` 且不穿透时在源业务窗口中展示，覆盖导航栏与标签栏。
+    /// 默认 `.page` 或穿透模式保留只在内容页展示的旧行为；已在弹窗窗口内的嵌套展示也不再建窗口。
     @discardableResult
     public func show(from presenter: UIViewController, animated: Bool = true) -> Bool {
         guard presenter !== self, presenter.viewIfLoaded?.window != nil,
-              let owner = Self.contentOwner(in: presenter),
-              let token = reservePresentation() else { return false }
+              let owner = Self.contentOwner(in: presenter) else { return false }
+        if coversSourceWindowWhenShownFromPage,
+           let sourceView = owner.viewIfLoaded, let window = sourceView.window,
+           window.windowScene != nil, !(window is PopoverWindow) {
+            return showWindow(over: window, options: configuration.window,
+                              observing: sourceView, animated: animated)
+        }
+        guard let token = reservePresentation() else { return false }
         return mount(in: owner, identifier: token, animated: animated)
     }
 
@@ -223,7 +233,8 @@ open class BonePopoverView: UIViewController {
         return token
     }
 
-    private func showWindow(over source: UIWindow, options: PopoverWindowConfiguration, animated: Bool) -> Bool {
+    private func showWindow(over source: UIWindow, options: PopoverWindowConfiguration,
+                            observing sourceView: UIView? = nil, animated: Bool) -> Bool {
         let coordinator = PopoverWindowCoordinator.shared
         guard let scene = source.windowScene, scene.activationState != .unattached,
               let businessSource = coordinator.businessSource(for: source),
@@ -237,6 +248,7 @@ open class BonePopoverView: UIViewController {
         }
         coordinator.insert(session, in: scene)
         windowSession = session
+        if let sourceView { session.observeRemoval(of: sourceView) }
         session.showWindow()
         guard presentationIdentifier == token, presentationState == .presenting,
               coordinator.isValid(businessSource, in: scene), session.root.viewIfLoaded?.window != nil else {

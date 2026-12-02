@@ -265,7 +265,8 @@ final class PopoverHostView: UIView, UIGestureRecognizerDelegate {
         if !visible, let direction = dismissalDirection, !reducesMotion {
             hidden = PopoverVisualState(transform: direction.exitTransform(panel: panelFrame, container: bounds))
         } else {
-            hidden = motion.hiddenState(panelFrame, bounds, effectiveUserInterfaceLayoutDirection == .rightToLeft)
+            hidden = anchoredToSource(motion.hiddenState(panelFrame, bounds, effectiveUserInterfaceLayoutDirection == .rightToLeft),
+                                      enabled: motion.scalesFromAnchor)
         }
         if !hasStarted && visible {
             surface.transform = hidden.transform
@@ -307,6 +308,22 @@ final class PopoverHostView: UIView, UIGestureRecognizerDelegate {
         }
         self.animator = animator
         animator.startAnimation()
+    }
+
+    /// 把以面板中心为原点的缩放改写成以锚点中心为原点，让面板从来源控件处展开、收回。
+    /// 没有锚点或缩放无效时保持原动画，不影响滑动退出的方向变换。
+    private func anchoredToSource(_ state: PopoverVisualState, enabled: Bool) -> PopoverVisualState {
+        guard enabled, let popover,
+              let anchor = popover.resolvedPopoverLayout(in: self).anchorRect,
+              anchor.minX.isFinite, anchor.minY.isFinite, anchor.width.isFinite, anchor.height.isFinite,
+              panelFrame.width > 0, panelFrame.height > 0 else { return state }
+        let transform = state.transform
+        let scale = sqrt(abs(transform.a * transform.d - transform.b * transform.c))
+        guard scale > 0.001, scale < 0.999 else { return state }
+        var anchored = transform
+        anchored.tx += (1 - scale) * (anchor.midX - panelFrame.midX)
+        anchored.ty += (1 - scale) * (anchor.midY - panelFrame.midY)
+        return PopoverVisualState(transform: anchored, opacity: state.opacity)
     }
 
     private func freezeAnimation() {

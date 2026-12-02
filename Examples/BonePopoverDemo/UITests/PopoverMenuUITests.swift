@@ -115,6 +115,22 @@ final class PopoverMenuUITests: XCTestCase {
         XCTAssertTrue(app.otherElements["menu-screen-ready"].exists)
     }
 
+
+    @MainActor
+    func testContentButtonCanPresentSystemMenu() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("系统玻璃菜单需要 iOS 26") }
+        let app = launch()
+        let button = app.buttons["menu-native-button"]
+        XCTAssertTrue(button.isHittable)
+        button.tap()
+        let share = app.buttons["分享"].firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.tables["menu-table"].exists, "原生路径不应出现自绘表格")
+        capture("native-menu-from-content-button")
+        share.tap()
+        XCTAssertTrue(app.staticTexts["menu-demo-result"].waitForExistence(timeout: 5))
+    }
+
     @MainActor
     func testPageMenuConsumesNavigationAndTabBarTaps() {
         let app = launch(arguments: ["--demo-home", "--menu-chrome-demo"])

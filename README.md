@@ -4,9 +4,9 @@ BonePopoverKit 是面向 iOS 15+ 的 UIKit 弹窗组件，通过 Swift Package �
 
 内容样式、材质外观、布局、动画和关闭交互分别配置，可在显示期间调整。通过可继承的 `BonePopoverView` 和内容容器 `baseView` 构建业务弹窗，组件负责展示、布局和关闭生命周期。
 
-完整接入、参数和示例见 [使用说明](Docs/UsageGuide.md)，`v0.4.1` 的功能调整见 [更新日志](CHANGELOG.md#v0.4.1)。
+完整接入、参数和示例见 [使用说明](Docs/UsageGuide.md)，`v0.5.0` 的功能调整见 [更新日志](CHANGELOG.md#v0.5.0)。
 
-`v0.4.1` 让菜单玻璃真正从来源按钮长成面板再缩回，`v0.4.0` 起的 `presentationScope` 与玻璃交互保持不变。接入方式见 [按钮旁菜单](Docs/UsageGuide.md#menu)。
+`v0.5.0` 新增 `installSystemMenu(on:items:)`：任意按钮都能直接展开系统原生菜单，同时保留自绘玻璃面板与 `presentationScope`。接入方式见 [按钮旁菜单](Docs/UsageGuide.md#menu)。
 
 | 文档 | 内容 |
 | --- | --- |
@@ -19,10 +19,10 @@ BonePopoverKit 是面向 iOS 15+ 的 UIKit 弹窗组件，通过 Swift Package �
 
 ## 安装
 
-Xcode → File → Add Package Dependencies，输入仓库地址 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.4.1`，再给 App target 添加 `BonePopoverKit` product。其他 Swift Package 可使用：
+Xcode → File → Add Package Dependencies，输入仓库地址 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.5.0`，再给 App target 添加 `BonePopoverKit` product。其他 Swift Package 可使用：
 
 ```swift
-.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.4.1"))
+.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.5.0"))
 ```
 
 本地开发也可通过 Add Local 选择组件目录，或使用 `.package(path: "../BonePopoverKit")`。需要跟随开发分支时使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", branch: "main")`。
@@ -124,7 +124,7 @@ menu.show(from: self)
 
 通过 `inSection:` 按标题分组；`dismissesPopover: false` 立即回调并保持菜单打开，配合 `setItemSelected(_:at:)` / `setItemEnabled(_:at:)` 更新状态。行字体和内边距使用 `contentStyle.buttonFont` / `buttonContentInsets`，支持 Dynamic Type。来源坐标在布局时转换；局部矩形、独立 Window 和完整默认值见 [菜单说明](Docs/UsageGuide.md#menu)。Demo 场景 23 可体验向下展开、底部翻转和长菜单。
 
-在 iOS 26 的系统玻璃导航栏上，可用 `BoneMenuView.makeNavigationMenu(items:)` 生成 `UIBarButtonItem.menu`，由 UIKit 处理玻璃展开与外部点击收起。旧系统可把相同的菜单项传给 `setItems(_:)`。Demo 场景 23 的右上角「更多操作」可体验两种路径。
+系统原生菜单有两条入口：`BoneMenuView.makeNavigationMenu(items:)` 挂到 `UIBarButtonItem.menu`（标准导航栏），或 `BoneMenuView.installSystemMenu(on:items:)` 挂到任意 `UIButton`（自绘导航栏、内容按钮）。iOS 26 的系统玻璃外观、展开形变与外部点击收起由 UIKit 处理；旧系统可把相同菜单项交给自绘面板的 `setItems(_:)`。Demo 场景 23 同时演示三种入口。
 
 ## Toast 提示
 

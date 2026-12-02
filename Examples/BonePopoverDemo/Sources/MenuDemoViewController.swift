@@ -39,6 +39,14 @@ final class MenuDemoViewController: UIViewController {
         let longButton = makeButton("打开长菜单", symbol: "list.bullet", identifier: "menu-long") { [weak self] button in
             self?.showMenu(from: button, long: true)
         }
+        // 原生路径：同一个按钮直接挂 UIMenu，轻点由 UIKit 展开系统玻璃菜单。
+        let nativeButton = makeButton("系统菜单按钮", symbol: "square.stack.3d.up", identifier: "menu-native-button") { _ in }
+        if #available(iOS 26.0, *) {
+            BoneMenuView.installSystemMenu(on: nativeButton) { [weak self] in
+                guard let self else { return [] }
+                return self.menuItems(forNavigation: true)
+            }
+        }
 
         resultLabel.text = "选择一项操作，结果会显示在这里。"
         resultLabel.font = .preferredFont(forTextStyle: .body)
@@ -51,7 +59,7 @@ final class MenuDemoViewController: UIViewController {
         let header = UIStackView(arrangedSubviews: [introduction, materialControl])
         header.axis = .vertical
         header.spacing = 20
-        for child in [header, topButton, bottomButton, longButton, resultLabel] {
+        for child in [header, topButton, bottomButton, longButton, nativeButton, resultLabel] {
             child.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(child)
         }
@@ -65,7 +73,9 @@ final class MenuDemoViewController: UIViewController {
             bottomButton.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -24),
             bottomButton.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -24),
             longButton.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
-            longButton.centerYAnchor.constraint(equalTo: safe.centerYAnchor, constant: 40),
+            longButton.centerYAnchor.constraint(equalTo: safe.centerYAnchor, constant: 20),
+            nativeButton.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            nativeButton.centerYAnchor.constraint(equalTo: safe.centerYAnchor, constant: 88),
             resultLabel.topAnchor.constraint(equalTo: longButton.bottomAnchor, constant: 32),
             resultLabel.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 24),
             resultLabel.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -24)

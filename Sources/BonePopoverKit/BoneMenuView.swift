@@ -72,6 +72,23 @@ open class BoneMenuView: BonePopoverView {
         return UIMenu(children: [content])
     }
 
+    /// 把同一组菜单项挂到普通按钮上，轻点由 UIKit 直接展开系统菜单。
+    ///
+    /// 原生路径：外观、展开形变和点外部收起都由 UIKit 负责。必须在用户点按之前调用
+    /// （按钮创建后或 `viewDidLayoutSubviews`），之后不必再创建 `BoneMenuView`。
+    /// 支持标题、图标、分组、选中与禁用；`dismissesPopover: false` 映射为 `.keepsMenuPresented`。
+    /// 面板尺寸、材质和动画等自定义配置在系统菜单上不生效；需要这些控制时改用
+    /// `BoneMenuView(anchorView:)` 的 `show(from:)`。
+    @discardableResult
+    @available(iOS 26.0, *)
+    public static func installSystemMenu(on button: UIButton,
+                                         items: @escaping @MainActor () -> [Item]) -> Bool {
+        button.menu = makeNavigationMenu(items: items)
+        button.showsMenuAsPrimaryAction = true
+        button.preferredMenuElementOrder = .fixed
+        return true
+    }
+
     let tableView = UITableView(frame: .zero, style: .plain)
     private weak var anchorView: UIView?
     private var sourceRect: CGRect?

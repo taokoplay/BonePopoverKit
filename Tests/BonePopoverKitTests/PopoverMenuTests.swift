@@ -274,3 +274,28 @@ final class PopoverMenuTests: XCTestCase {
         XCTAssertEqual(actionCalls, 0)
     }
 }
+
+final class PopoverSystemMenuTests: XCTestCase {
+    @MainActor
+    func testInstallingSystemMenuMakesButtonPresentItOnTap() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("System glass menu requires iOS 26") }
+        let button = UIButton(type: .system)
+        var tapped: [String] = []
+        let installed = BoneMenuView.installSystemMenu(on: button) {
+            [
+                BoneMenuView.Item(title: "分享", accessibilityIdentifier: "share") { tapped.append("share") },
+                BoneMenuView.Item(title: "删除", style: .destructive, accessibilityIdentifier: "delete") {
+                    tapped.append("delete")
+                },
+                BoneMenuView.Item(title: "收藏", dismissesPopover: false) { tapped.append("favorite") }
+            ]
+        }
+        XCTAssertTrue(installed)
+        XCTAssertTrue(button.showsMenuAsPrimaryAction)
+        XCTAssertEqual(button.preferredMenuElementOrder, .fixed)
+        let menu = try XCTUnwrap(button.menu)
+        // 根菜单只承载一个延迟构建元素，展开时才读取业务状态。
+        XCTAssertEqual(menu.children.count, 1)
+        XCTAssertTrue(tapped.isEmpty, "安装本身不执行任何回调")
+    }
+}

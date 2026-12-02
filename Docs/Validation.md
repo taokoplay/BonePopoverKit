@@ -530,3 +530,14 @@ iOS 15 仍仅完成编译支持验证；实体 Duo 全姿态、实际 iPadOS 全
 - Menu UI 定向回归 8/8 通过，新增两项：菜单打开时点击导航栏返回只收起菜单、页面不返回；点击导航栏搜索与底部「网盘」标签不触发下层控件。穿透开关打开时（`--menu-allow-penetration`）仍按配置放行并同时收起菜单。
 - 长时动画（0.28 秒）下，菜单刚关闭就立刻点导航按钮会落在尚未释放的弹窗窗口上。UI 用例改为等待按钮重新可点后再点按，符合真实使用节奏。
 - 唯一遗留失败仍是已知的居中 Toast 图文间距 12.67 点（容差 12 ± 0.5），在 `HEAD` 的干净工作树同样复现，与本轮改动无关。
+
+<a id="system-menu-entry"></a>
+
+## 系统原生菜单入口（v0.5.0，2026-12-02）
+
+- 目标：让「更多」这类自绘导航按钮也能用上 iOS 26 的系统玻璃菜单，而不是只有 `UIBarButtonItem` 才行。
+- 排查过的代码触发方案：`sendActions(for: .menuActionTriggered)` 只广播事件、不展开菜单；`UIEditMenuInteraction.presentEditMenu` 能代码呈现，但呈现的是横向编辑菜单条（`preferredElementSize = .large` 也不改变），不是下拉菜单。结论是原生菜单必须由 UIKit 在控件被点击时展开。
+- 实现：新增 `BoneMenuView.installSystemMenu(on:items:)`，把 `makeNavigationMenu` 生成的 `UIDeferredMenuElement` 挂到任意 `UIButton` 的 `menu`，并开启 `showsMenuAsPrimaryAction`、`preferredMenuElementOrder = .fixed`。
+- Demo 场景 23 新增「系统菜单按钮」，内容按钮走原生路径：iOS 26 上得到系统玻璃菜单（分组标题、选中勾、禁用弱化、危险色），没有自绘表格；`testContentButtonCanPresentSystemMenu` 通过，Demo 菜单 UI **9/9**。
+- 漂亮书：书架「更多」由 ShellKit 自绘为普通 `UIButton`，在 `viewDidLayoutSubviews` 里安装原生菜单，`moreAction()` 保留为 iOS 26 之前的自绘兜底；两条路径共用 `makeMenuItems()`。真机 iPhone 13 Pro / iOS 26.5 上系统菜单正常展开、外部点击收起，`HomeMoreMenuUITests` 2/2 通过。
+- 取舍：原生菜单不读取面板宽度、材质、圆角与动画配置；需要这些控制时继续用 `BoneMenuView(anchorView:)`。

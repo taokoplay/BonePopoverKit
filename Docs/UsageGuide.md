@@ -6,9 +6,9 @@ BonePopoverKit 是基于 UIKit 的独立弹窗组件，通过 Swift Package 集�
 
 参数表统一采用“字段、名称、默认值、说明”，每个字段单独一行。样式、材质外观、布局、动画、窗口与交互分别配置，默认值和生效范围在对应表格中说明。
 
-底部操作列表当前统一使用 `BoneDrawerSheetView`，旧 `BoneActionSheetView` / `PopoverAction` 已删除。升级已有调用请先看 [操作列表迁移表](Migration.md#action-sheet-migration)，最近版本的功能调整见 [更新日志](../CHANGELOG.md#v0.4.1)。
+底部操作列表当前统一使用 `BoneDrawerSheetView`，旧 `BoneActionSheetView` / `PopoverAction` 已删除。升级已有调用请先看 [操作列表迁移表](Migration.md#action-sheet-migration)，最近版本的功能调整见 [更新日志](../CHANGELOG.md#v0.5.0)。
 
-`BoneMenuView`、`.menu` 配置与 `.anchored` 位置随 `v0.2.0` 发布。`v0.3.0` 新增共享菜单项与 iOS 26 原生导航菜单；`v0.4.0` 新增玻璃交互与 `presentationScope`；`v0.4.1` 让菜单玻璃从按钮长出来。
+`BoneMenuView`、`.menu` 配置与 `.anchored` 位置随 `v0.2.0` 发布。`v0.3.0` 新增共享菜单项与 iOS 26 原生导航菜单；`v0.4.0` 新增玻璃交互与 `presentationScope`；`v0.4.1` 让菜单玻璃从按钮长出来；`v0.5.0` 新增可挂到任意按钮的系统原生菜单入口。
 
 ## 目录
 
@@ -47,9 +47,9 @@ BonePopoverKit 是基于 UIKit 的独立弹窗组件，通过 Swift Package 集�
 | 原生液态玻璃 | 使用包含对应 API 的新 SDK 和编译器构建，运行于 iOS 26+ |
 | Duo 折叠 / 摄像头保留区域 | 使用 Xcode 27.1 / Swift 6.4 构建，运行于 iOS 27.1+ |
 
-Xcode 中选择 **File → Add Package Dependencies**，输入 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.4.1`，再给 App target 添加 `BonePopoverKit` library product。
+Xcode 中选择 **File → Add Package Dependencies**，输入 `https://github.com/taokoplay/BonePopoverKit.git`，选择 **Up to Next Minor Version**、最低版本 `0.5.0`，再给 App target 添加 `BonePopoverKit` library product。
 
-其他 Swift Package 可使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.4.1"))`，并为调用组件的 target 添加同名 product。本地开发可用 Add Local 选择组件目录，或使用 `.package(path: "../BonePopoverKit")`。需要跟随开发分支时使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", branch: "main")`。
+其他 Swift Package 可使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", .upToNextMinor(from: "0.5.0"))`，并为调用组件的 target 添加同名 product。本地开发可用 Add Local 选择组件目录，或使用 `.package(path: "../BonePopoverKit")`。需要跟随开发分支时使用 `.package(url: "https://github.com/taokoplay/BonePopoverKit.git", branch: "main")`。
 
 业务文件导入：
 
@@ -418,6 +418,29 @@ menu.setItemEnabled(true, at: IndexPath(row: 1, section: 0))
 菜单行使用 `configuration.contentStyle.buttonFont` 和 `buttonContentInsets`；分组标题使用 `titleFont`、`titleColor` 和 `titleAlignment`。默认启用 Dynamic Type，字号变大或文字换行会提高行高。材质、外部尺寸与间距分别通过 `appearance`、`layout` 修改。泛用 `.menu` 预设本身仍允许外层溢出滚动；整份替换组件的 `configuration` 时应继续设置 `scrollsOverflow = false`，保持内部表格滚动。
 
 自定义内容也可选择 `.menu` 配置及 `.anchored` 位置，直接设置 `layout.anchorRect`，坐标必须属于实际展示宿主。有效来源矩形的中点优先于 `anchorPoint` 用于选区，允许零尺寸的点锚点。无效或缺少来源矩形时回退到选定可用区的居中位置。
+
+#### 系统原生菜单
+
+同一组菜单项有两条原生路径，外观、展开形变和点外部收起都由 UIKit 负责：
+
+| 入口 | 适用场景 |
+| --- | --- |
+| `UIBarButtonItem.menu = BoneMenuView.makeNavigationMenu(items:)` | 标准导航栏按钮。 |
+| `BoneMenuView.installSystemMenu(on: button, items:)` | 任意 `UIButton`，包括自绘导航栏、工具栏和页面内容按钮。 |
+
+两者的 `items` 闭包都在每次展开时运行，可读到最新选中与禁用状态。`installSystemMenu` 必须在用户点按之前调用（按钮创建后或 `viewDidLayoutSubviews`），安装后不必再创建 `BoneMenuView`，该按钮的点击也不再进入原动作。系统菜单支持标题、图标、分组、选中、禁用和危险色；`dismissesPopover: false` 映射为 `.keepsMenuPresented`。面板宽度、材质、圆角和动画不参与系统渲染，需要这些控制时改用自绘面板。
+
+```swift
+if #available(iOS 26.0, *) {
+    BoneMenuView.installSystemMenu(on: moreButton) { [weak self] in
+        self?.makeMenuItems() ?? []
+    }
+} else {
+    let menu = BoneMenuView(anchorView: moreButton)
+    menu.setItems(self.makeMenuItems())
+    menu.show(from: self)
+}
+```
 
 #### iOS 26 原生导航菜单
 

@@ -21,6 +21,7 @@
 		A2C2BB64C31F56A19E860C00 /* PopoverAlertButtonsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D3321982526459581970EC /* PopoverAlertButtonsUITests.swift */; };
 		B5EC171AC768E95FBA42E663 /* BonePopoverKit in Frameworks */ = {isa = PBXBuildFile; productRef = E8053AA2574F6C4E9D74FA62 /* BonePopoverKit */; };
 		BA4505D39BEF2F1EC229A7C4 /* PopoverWindowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4D11BADE5D6534FDB3DA5E /* PopoverWindowUITests.swift */; };
+		BD58A76B86684EC5CDCF6BD8 /* PopoverDefaultScopeWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC78F98C2B88E40B5E478BD8 /* PopoverDefaultScopeWindowTests.swift */; };
 		BF11FA5F59889F38ABFD3B0A /* PopoverContentStyleUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 136B363F08F02997CBD69C3B /* PopoverContentStyleUITests.swift */; };
 		C06EAE3CF198D2E67FE44391 /* BonePopoverKit in Frameworks */ = {isa = PBXBuildFile; productRef = 7C996AD71F2E546A5B153D4E /* BonePopoverKit */; };
 		DD79C15CE4BA0C8C76BD6307 /* PopoverWindowSceneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08F00D529FC1FA120A6FA34C /* PopoverWindowSceneTests.swift */; };
@@ -60,6 +61,7 @@
 		870905B808B8CD592F9ED90B /* WindowDemoViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowDemoViewController.swift; sourceTree = "<group>"; };
 		BE8D4651D097BCA8C1BF2A83 /* PopoverDemoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverDemoUITests.swift; sourceTree = "<group>"; };
 		C596102181B392C098BE5AE7 /* BonePopoverDemo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BonePopoverDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC78F98C2B88E40B5E478BD8 /* PopoverDefaultScopeWindowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverDefaultScopeWindowTests.swift; sourceTree = "<group>"; };
 		D04C1A58B91682D860F624BC /* PopoverInteractionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverInteractionUITests.swift; sourceTree = "<group>"; };
 		D9087E03AB694D07392FF33D /* PopoverWindowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverWindowTests.swift; sourceTree = "<group>"; };
 		DB55D680EB3C439ECE973E60 /* InteractionDemoViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionDemoViewController.swift; sourceTree = "<group>"; };
@@ -100,6 +102,7 @@
 		2D4297F00EFD62683B929FE4 /* BonePopoverWindowTests */ = {
 			isa = PBXGroup;
 			children = (
+				CC78F98C2B88E40B5E478BD8 /* PopoverDefaultScopeWindowTests.swift */,
 				091E78A21BF357F60A1A2C3B /* PopoverMenuWindowTests.swift */,
 				6BF1D10F8C15BDFA832896BA /* PopoverWindowReentrancyTests.swift */,
 				08F00D529FC1FA120A6FA34C /* PopoverWindowSceneTests.swift */,
@@ -269,6 +272,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BD58A76B86684EC5CDCF6BD8 /* PopoverDefaultScopeWindowTests.swift in Sources */,
 				4DD7BA423D158351A48168CD /* PopoverMenuWindowTests.swift in Sources */,
 				70F38BA90CA8598498756527 /* PopoverWindowReentrancyTests.swift in Sources */,
 				DD79C15CE4BA0C8C76BD6307 /* PopoverWindowSceneTests.swift in Sources */,

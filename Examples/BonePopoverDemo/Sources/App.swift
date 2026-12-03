@@ -609,7 +609,7 @@ final class DemoViewController: UIViewController, UITableViewDataSource, UITable
         popover.onDidShow = { [weak popover] in
             popover?.view.accessibilityIdentifier = "popover-ready"
         }
-        // 传入导航容器时，SDK 在当前内容页内挂载，不向返回栈加入临时页面。
+        // 默认 .window：SDK 以当前内容页定位来源，在源业务窗口之上展示，不向返回栈加入临时页面。
         popover.show(from: navigationController ?? self)
     }
 

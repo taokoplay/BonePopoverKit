@@ -312,6 +312,7 @@ open class BoneToastView: BonePopoverView {
         value.appearance.cornerRadius = style == .center ? 20 : 16
         value.showsBackdrop = false
         value.dismissOnBackdropTap = false
+        // 穿透弹层始终挂载在内容页，不建窗口：Toast 显示期间导航栏与底层页面保持可操作。
         value.allowsEventPenetration = true
         value.autoHideWhenPenetrated = false
         value.scrollsOverflow = false

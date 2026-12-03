@@ -10,6 +10,7 @@ final class PopoverContentStyleTests: XCTestCase {
         window.rootViewController = presenter
         window.makeKeyAndVisible()
         presenter.view.frame = window.bounds
+        pageScope(popover)
         XCTAssertTrue(popover.show(from: presenter, animated: false))
         presenter.setOverrideTraitCollection(UITraitCollection(preferredContentSizeCategory: .large), forChild: popover)
         let host = try XCTUnwrap(popover.presentationHost)

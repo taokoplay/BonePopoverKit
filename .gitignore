@@ -4,3 +4,12 @@
 DerivedData/
 *.xcresult/
 xcuserdata/
+
+# 本地 Agent / 知识库工具目录，不随 SDK 发布
+.bone-project-wiki/
+.fishbone/
+.pi/
+AGENTS.md
+
+# FishBone Obsidian Vault（本地知识库）
+知识库/

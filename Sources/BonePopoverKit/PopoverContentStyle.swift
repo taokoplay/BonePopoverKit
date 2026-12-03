@@ -70,12 +70,16 @@ public struct PopoverContentStyle {
 
     // MARK: - 操作列表头部
 
-    /// 操作列表标题左侧关闭按钮的图标，默认 nil 使用 12 点 medium 的 `chevron.down`。
+    /// 操作列表标题左侧关闭按钮的图标，默认 nil 使用 13 点 semibold 的 `chevron.down`，并比几何中心低 1.5 点。
     /// 替换图标后仍沿用标题色；关闭按钮的辅助功能标签与点击行为不变。
     public var closeButtonImage: UIImage?
 
     /// 关闭按钮的方形命中区边长，默认 40 点；非有限或非正值回退 40 点。
     public var closeButtonSize: CGFloat = 40
+
+    /// `closeButtonSize` 经过合法性处理后的实际边长；自定义表头给 `PopoverCircleButton`
+    /// 加宽高约束时直接用它，避免自己再写一遍 40 点回退。
+    public var effectiveCloseButtonSize: CGFloat { resolvedCloseButtonSize }
 
     /// 创建使用 SDK 默认字体、颜色、对齐与间距的内容样式。
     public init() {}

@@ -14,6 +14,7 @@ final class PopoverAlertButtonTests: XCTestCase {
         let alert = input
             ? BoneAlertView(title: "输入", placeholder: "名称") { _ in }
             : BoneAlertView(title: "确认", message: "说明") {}
+        pageScope(alert)
         configure(alert)
         XCTAssertTrue(alert.show(from: presenter, animated: false))
         let host = try XCTUnwrap(presenter.view.subviews.compactMap { $0 as? PopoverHostView }.first)

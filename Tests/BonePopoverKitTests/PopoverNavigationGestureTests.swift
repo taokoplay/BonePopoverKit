@@ -15,8 +15,8 @@ final class PopoverNavigationGestureTests: XCTestCase {
         if #available(iOS 26.0, *), let content = navigation.interactiveContentPopGestureRecognizer { gestures.append(content) }
         XCTAssertFalse(gestures.isEmpty)
         gestures.forEach { $0.isEnabled = true }
-        let first = BonePopoverView(configuration: .centerDialog)
-        let second = BonePopoverView(configuration: .centerDialog)
+        let first = pageScope(BonePopoverView(configuration: .centerDialog))
+        let second = pageScope(BonePopoverView(configuration: .centerDialog))
         XCTAssertTrue(first.show(from: presenter, animated: false))
         XCTAssertTrue(second.show(from: presenter, animated: false))
         XCTAssertTrue(gestures.allSatisfy { !$0.isEnabled })
@@ -37,7 +37,7 @@ final class PopoverNavigationGestureTests: XCTestCase {
         navigation.view.layoutIfNeeded()
         let edge = try XCTUnwrap(navigation.interactivePopGestureRecognizer)
         edge.isEnabled = false
-        let popover = BonePopoverView(configuration: .centerDialog)
+        let popover = pageScope(BonePopoverView(configuration: .centerDialog))
         XCTAssertTrue(popover.show(from: presenter, animated: false))
         popover.configuration.allowsEventPenetration = true
         XCTAssertFalse(edge.isEnabled)
@@ -118,7 +118,7 @@ final class PopoverNavigationGestureTests: XCTestCase {
         tabs.view.layoutIfNeeded()
         let edge = try XCTUnwrap(navigation.interactivePopGestureRecognizer)
         edge.isEnabled = true
-        let alert = BoneAlertView(title: "确认", message: "正文") {}
+        let alert = pageScope(BoneAlertView(title: "确认", message: "正文") {})
         XCTAssertTrue(alert.show(from: tabs, animated: false))
         defer { alert.dismissPopover(animated: false) }
         XCTAssertTrue(alert.parent === root)

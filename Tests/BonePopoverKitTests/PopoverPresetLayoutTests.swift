@@ -12,7 +12,7 @@ final class PopoverPresetLayoutTests: XCTestCase {
         defer { window.isHidden = true }
         presenter.view.frame = window.bounds
         presenter.view.layoutIfNeeded()
-        let alert = BoneAlertView(title: "标题应在顶部", message: "确认和取消按钮应完整填满内容宽度，左右留白一致。") {}
+        let alert = pageScope(BoneAlertView(title: "标题应在顶部", message: "确认和取消按钮应完整填满内容宽度，左右留白一致。") {})
         XCTAssertTrue(alert.show(from: presenter, animated: false))
         defer { alert.dismissPopover(animated: false) }
         let host = try XCTUnwrap(alert.presentationHost)
@@ -38,7 +38,7 @@ final class PopoverPresetLayoutTests: XCTestCase {
         window.isHidden = false
         defer { window.isHidden = true }
         presenter.view.frame = window.bounds
-        let sheet = BoneDrawerSheetView(title: "操作列表")
+        let sheet = pageScope(BoneDrawerSheetView(title: "操作列表"))
         sheet.addButton(text: "分享")
         sheet.addButton(text: "归档")
         sheet.titleAlignment = .right
@@ -141,6 +141,31 @@ final class PopoverPresetLayoutTests: XCTestCase {
         XCTAssertTrue(plain.closeButton.isDescendant(of: plain.baseView), "隐藏时保留按钮层级与约束")
         plain.showsCloseButton = true
         XCTAssertFalse(plain.closeButton.isHidden, "显示期间重新开启应立即恢复关闭按钮")
+    }
+
+    /// 关闭箭头重心比几何中心低 1.5 点（上下内边距相差 3 点）；业务自定义图标保持居中。
+    @MainActor
+    func testCloseChevronIsNudgedDownAndCustomGlyphStaysCentered() throws {
+        let sheet = BoneDrawerSheetView(title: "操作列表")
+        sheet.loadViewIfNeeded()
+        func verticalShift() throws -> CGFloat {
+            if #available(iOS 26.0, *) {
+                let insets = try XCTUnwrap(sheet.closeButton.configuration?.contentInsets)
+                return insets.top - insets.bottom
+            }
+            let insets = sheet.closeButton.contentEdgeInsets
+            return insets.top - insets.bottom
+        }
+        XCTAssertEqual(try verticalShift(), 3, accuracy: 0.01, "内置向下箭头应下移 1.5 点")
+
+        var style = sheet.configuration.contentStyle
+        style.closeButtonImage = UIImage(systemName: "xmark")
+        sheet.configuration.contentStyle = style
+        XCTAssertEqual(try verticalShift(), 0, accuracy: 0.01, "业务替换的图标不额外下移")
+
+        style.closeButtonImage = nil
+        sheet.configuration.contentStyle = style
+        XCTAssertEqual(try verticalShift(), 3, accuracy: 0.01, "恢复内置图标后重新下移")
     }
 
     /// 左对齐避让关闭按钮；按钮显隐、尺寸和表头边距变化后立即重排，居中始终以面板为准。

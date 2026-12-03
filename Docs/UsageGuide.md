@@ -92,7 +92,7 @@ func showSaveConfirmation(from presenter: UIViewController) {
 
 | 展示方式 | 适用场景 |
 | --- | --- |
-| `show(from: presenter, animated: true)` | 页面内展示；导航/标签容器自动选择当前内容页，不改变页面列表 |
+| `show(from: presenter, animated: true)` | 默认覆盖整个业务窗口（含导航栏、标签栏）；`presentationScope = .page` 时只挂到当前内容页 |
 | `show(over: sourceWindow, animated: true)` | 独立 Window，绑定明确的源窗口及所属 Scene |
 | `show(in: scene, animated: true)` | 独立 Window，从明确的 Scene 选择有效业务宿主 |
 | `show()` | 独立 Window，仅当恰好一个前台活动 Scene 时自动选择上下文 |
@@ -100,7 +100,7 @@ func showSaveConfirmation(from presenter: UIViewController) {
 
 展示方法返回 `Bool`。同一实例已经展示、已有父控制器、正在被其他方式呈现、宿主未上屏或场景不明确时，不应继续假定展示成功。
 
-**覆盖范围取决于组件和入口。** 通用弹层的 `show(from:)` 以当前内容页的 view 为宿主。`BoneMenuView.show(from:)` 在源 Scene 内使用非 key 的透明窗口，覆盖导航栏与标签栏。其他弹层需要覆盖整个窗口时可用 `show(over: sourceWindow)` 或 `show(in: scene)`。显式窗口展示的创建选项保存在 `configuration.window`。层级、输入与多 Scene 规则见 [独立 Window 模式](WindowPresentation.md)。
+**默认覆盖整个业务窗口。** 非穿透弹层的 `show(from:)` 以当前内容页的 view 定位来源，但改在源业务窗口之上新建透明窗口展示，因此覆盖导航栏与标签栏，点击它们只收起弹层。需要只覆盖内容页、保留导航栏与标签栏交互时显式设置 `configuration.presentationScope = .page`；穿透弹层（Toast）始终是页面级。也可以直接用 `show(over: sourceWindow)` / `show(in: scene)` 绑定明确窗口。显式窗口展示的创建选项保存在 `configuration.window`。层级、输入与多 Scene 规则见 [独立 Window 模式](WindowPresentation.md)。
 
 关闭使用 `hidden(_:)` 或 `dismissPopover(...)`，不要用系统的 `dismiss(animated:)` 代替：
 
@@ -203,7 +203,43 @@ sheet.show(from: presenter)
 | `accessibilityIdentifier: String?` | 行辅助功能标识 | `nil` | 未设置时使用 `drawer-row-分区-行`；不用获取 UIButton 再赋值。 |
 | `callback: (() -> Void)?` | 普通行业务回调 | `nil` | 触发时机由 dismissesPopover 控制；选择型结果通过 selectAction 获取。 |
 
-默认不附加取消行。左侧向下箭头关闭按钮默认显示（`showsCloseButton = true`），辅助功能标识为 `drawer-close`，命中区默认 40 × 40 点；默认内容边距下距面板左边 16 点。`showsCloseButton = false` 可隐藏；公开的 `titleLabel`、`messageLabel`、`closeButton` 可用于设置 UIKit 属性。标题默认居中，可通过 `titleAlignment` 修改；关闭按钮图标、大小与颜色使用 `contentStyle.closeButtonImage` / `closeButtonSize` / `titleColor`，辅助功能标签使用 `closeAccessibilityLabel`（默认“关闭”）。
+默认不附加取消行。左侧向下箭头关闭按钮默认显示（`showsCloseButton = true`），辅助功能标识为 `drawer-close`，命中区默认 40 × 40 点；默认内容边距下距面板左边 16 点。`showsCloseButton = false` 可隐藏；公开的 `titleLabel`、`messageLabel`、`closeButton` 可用于设置 UIKit 属性，`closeButton` 与 `trailingButton` 都是公开的 `PopoverCircleButton`。标题默认居中，可通过 `titleAlignment` 修改；关闭按钮图标、大小与颜色使用 `contentStyle.closeButtonImage` / `closeButtonSize` / `titleColor`，辅助功能标签使用 `closeAccessibilityLabel`（默认“关闭”）。
+
+自定义 `BonePopoverView` 子类自建表头时可直接复用同一个按钮类，外观、玻璃路径与内边距与内置关闭按钮完全一致；`BoneDrawerSheetView` 已公开的 `closeButton` / `trailingButton` 也是这个类型：
+
+```swift
+final class ReaderSheet: BonePopoverView {
+    private let closeButton = PopoverCircleButton()
+    private var closeSizeConstraints: [NSLayoutConstraint] = []
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        configuration = .bottomSheet
+        closeButton.translatesAutoresizingMaskIntoConstraints = false
+        baseView.addSubview(closeButton)
+        // 尺寸约束只建一次，样式变化时改 constant，避免重复叠加。
+        closeSizeConstraints = [
+            closeButton.widthAnchor.constraint(equalToConstant: 40),
+            closeButton.heightAnchor.constraint(equalToConstant: 40)
+        ]
+        NSLayoutConstraint.activate(closeSizeConstraints)
+        closeButton.addAction(UIAction { [weak self] _ in self?.hidden() }, for: .touchUpInside)
+    }
+
+    override func applyContentStyle() {
+        // 跟随面板样式：图标、颜色、尺寸都来自 contentStyle。
+        closeButton.contentStyle = configuration.contentStyle
+        let side = configuration.contentStyle.effectiveCloseButtonSize
+        for constraint in closeSizeConstraints { constraint.constant = side }
+    }
+}
+
+// 自带 drawer-close 标识与「关闭」辅助功能标签的独立按钮。
+let close = PopoverCircleButton(closeButtonStyle: configuration.contentStyle)
+close.addAction(UIAction { [weak self] _ in self?.hidden() }, for: .touchUpInside)
+```
+
+`PopoverCircleButton` 不强制尺寸，用 `contentStyle.effectiveCloseButtonSize`（默认 40 点，非法值已回退）自行约束；传 `.title("确定")` 得到文字胶囊，传 `.icon(image)` 时业务图标保持居中，不套用内置箭头 1.5 点的下移。已有的 `UIButton` 可用 `PopoverCircleButton.applyStyle(_:style:title:image:)` 套同一套外观。
 
 右侧按钮**默认隐藏**，加入选择型分区也不会自动显示。设置 `showsConfirmButton = true` 后，默认点击提交 `selectAction` 并关闭；`confirmTitle` 默认“确定”。`trailingButton` 可改文案或图标，`onTrailingButtonTap` 可完全接管点击，接管后按钮显示且不执行默认提交与关闭。左右按钮共用圆圈/玻璃外观，高度跟随 `contentStyle.closeButtonSize`；确认文字为 14 点 semibold，文字按钮宽度随文案调整，最小宽度为 `closeButtonSize + 8`。
 
@@ -408,7 +444,7 @@ menu.setItemEnabled(true, at: IndexPath(row: 1, section: 0))
 | 高度 / 外边距 | `.content` / 四边 12 点 |
 | 材质 / 圆角 | `.automatic` / 四角 14 点 |
 | 自定义阴影 | opacity 0.16、radius 16、offset `(0, 6)`；原生玻璃使用系统阴影 |
-| 遮罩 / 外部点击 | 无视觉压暗。默认点内容区、导航栏或标签栏时只收起自绘菜单 |
+| 遮罩 / 外部点击 | 无视觉压暗。点内容区、导航栏或标签栏时只收起自绘菜单（窗口级展示） |
 | 抓手 / 滑动关闭 | 均关闭 |
 | 动画 | `.morph(0.6, duration: 0.28, dampingRatio: 0.86)`：玻璃从来源按钮长成面板，内容后淡入 |
 | 行字体 / 行内边距 | 17 点系统字体；上下 12、leading/trailing 各 16 点；最小行高 48 点 |
@@ -511,7 +547,7 @@ alert.configuration.contentStyle.contentToButtonsSpacing = 24
 | `contentToButtonsSpacing` | 内容到按钮间距 | 14 | Alert 正文或输入框到按钮区域的距离。 |
 | `buttonSpacing` | 按钮间距 | 12 | Alert 横排、竖排按钮之间的距离；不控制表格行间距。 |
 | `buttonContentInsets` | 按钮内边距 | 上下 12，leading/trailing 各 16 | Alert 按钮及菜单行文字和图标周围的留白。 |
-| `closeButtonImage` | 操作列表关闭按钮图标 | `nil` | `nil` 使用 12 点 medium 的 `chevron.down`；替换后仍沿用标题色。 |
+| `closeButtonImage` | 操作列表关闭按钮图标 | `nil` | `nil` 使用 13 点 semibold 的 `chevron.down`（比居中位置低 1.5 点）；替换后仍沿用标题色与居中位置。 |
 | `closeButtonSize` | 操作列表关闭按钮边长 | 40 点 | 方形命中区；非有限或非正值回退 40 点。 |
 | `adjustsFontForContentSizeCategory` | 动态字号 | `true` | 随系统文字大小缩放基础字体；设为 `false` 使用固定字号。 |
 | `buttonLayout` | Alert 按钮排列 | `.automatic` | 支持自动、等宽横排、等宽竖排；不参与操作列表的 UITableView 布局。 |
@@ -605,7 +641,7 @@ popover.customBackgroundView = background
 popover.show(from: presenter)
 ```
 
-`customBackgroundView` 会替换 SDK 的材质背景，并按面板大小布局。设回 `nil` 后恢复 `configuration.appearance` 指定的材质。
+`customBackgroundView` 只替换面板外壳里的材质层（`effectView`），按面板大小布局：圆角、边框、阴影、抓手和内容裁剪仍由外壳负责，业务内容始终画在它上方。设回 `nil` 后恢复 `configuration.appearance` 指定的材质。层级关系见 [视图层级](#extension)。
 
 系统开启“降低透明度”时，内置材质默认回退为纯色；自定义背景由应用负责无障碍可读性。SDK 还支持深浅色系统颜色和动态字号。
 
@@ -706,7 +742,7 @@ alert.show(from: presenter)
 | `appearance.backdropOpacity` | 遮罩不透明度 | 0.32 | 遮罩的视觉浓度；顶部通知预设为 0.12。 |
 | `appearance.backdropGlass` | 玻璃遮罩 | `false` | 是否在压暗层之外叠加背景模糊；与 backdropOpacity 独立，需同时开启 showsBackdrop。 |
 | `appearance.backdropGlassStyle` | 玻璃遮罩材质 | `.systemUltraThinMaterial` | 玻璃开启时使用的模糊材质。 |
-| `presentationScope` | 展示范围 | `.page` | `.page` 只覆盖内容页；`.window` 覆盖整个业务窗口（含导航栏、标签栏），外部点击不会落到它们身上。`.menu` 预设与 `BoneMenuView` 默认 `.window`。 |
+| `presentationScope` | 展示范围 | `.window` | `.window` 在源业务窗口之上展示，覆盖导航栏、标签栏，外部点击不会落到它们身上；`.page` 只覆盖内容页，导航栏与标签栏保持可交互。穿透模式始终为页面级。 |
 | `dismissOnBackdropTap` | 外部点击关闭 | `true` | 不穿透时，点击面板外部是否请求关闭；输入框预设为 `false`。 |
 | `allowsEventPenetration` | 外部触摸穿透 | `false` | 是否让面板外部触摸进入底层页面或窗口。 |
 | `autoHideWhenPenetrated` | 穿透后关闭 | `false` | 穿透模式下，真实点击结束后是否同时请求关闭。 |
@@ -725,7 +761,7 @@ alert.show(from: presenter)
 
 **透明背景不等于触摸穿透。** `showsBackdrop = false` 或 `backdropOpacity = 0` 只改变视觉；不穿透时仍有透明点击层，可以关闭弹窗或拦截外部操作。
 
-**导航栏和标签栏也属于「外部」。** 默认 `.page` 范围只覆盖内容页，点导航栏返回、搜索或底部标签仍会触发业务控件。需要「点哪里都只收起弹层」时设置 `configuration.presentationScope = .window`：弹层改在源业务窗口的透明窗口中展示，覆盖导航栏与标签栏，点击外部只收起，不穿透到底层。`BoneMenuView` 和 `.menu` 预设已经默认使用 `.window`；抽屉、确认框等按业务需要自行开启。`allowsEventPenetration = true` 时仍保留穿透，`.window` 不改变该语义。
+**导航栏和标签栏也属于「外部」。** 默认 `.window` 范围覆盖整个业务窗口，点导航栏返回、搜索或底部标签只会收起弹层，不会触发业务控件。需要「点导航栏能返回、点标签能切换」这类交互时设置 `configuration.presentationScope = .page`：弹层只挂到内容页，导航栏与标签栏保持可操作，但也就无法被遮罩拦截。`allowsEventPenetration = true` 时仍保留穿透并回到页面级，`.window` 不改变穿透语义。
 
 ### 7.2 隐藏背景但允许点外部关闭
 
@@ -937,7 +973,32 @@ popover.show(from: presenter)
 
 ## 11. 自定义内容与子类
 
-### 11.1 任意 Auto Layout 内容
+### 11.1 视图层级：内容层与面板外壳
+
+自定义面板时只需关心 `baseView`。面板外壳由 SDK 持有，不对外暴露，也不应把自己拼进去：
+
+```text
+PopoverHostView                 遮罩与命中区域，拦截/放行外部点击
+└─ PopoverSurfaceView           面板外壳：圆角、边框、阴影、抓手、内容裁剪
+   ├─ effectView                背景材质（appearance.material），customBackgroundView 落在这里
+   └─ foregroundView
+      └─ contentContainer
+         └─ UIScrollView        外套滚动容器，受 scrollsOverflow 控制
+            └─ popover.view     BonePopoverView 的根视图
+               └─ baseView      ← 业务内容层：你的控件都加在这里
+```
+
+| 想改的内容 | 改哪里 |
+| --- | --- |
+| 面板里画什么 | `baseView.addSubview(_:)`、`setContentView(_:)` 或 `BonePopoverView(contentView:)` |
+| 材质、圆角、边框、阴影、抓手 | `configuration.appearance` |
+| 背景图、渐变等自定义材质 | `customBackgroundView`（替换 `effectView` 里的材质，外壳仍负责裁剪与阴影） |
+| 内容尺寸 | `preferredContentSize` 或覆盖 `preferredPopoverSize(fitting:)` |
+| 面板位置、动画、遮罩、滑动关闭 | `configuration.layout` / `.animation` / `.showsBackdrop` / `.allowedSwipeDirections` |
+
+尺寸测量针对 `baseView`：默认实现按可用宽度（`.content` 宽度模式下按算出的最终宽度再测一次）做压缩测量，用测得高度决定面板高度；内容变化后调用 `invalidatePopoverLayout()`。`baseView` 本身保持透明，底色由外壳材质提供，直接给 `baseView` 或 `popover.view` 设不透明背景会盖住玻璃。
+
+### 11.2 任意 Auto Layout 内容
 
 ```swift
 let title = UILabel()
@@ -963,7 +1024,7 @@ popover.show(from: presenter)
 
 内容大小改变后调用 `invalidatePopoverLayout()`。也可提供 `preferredContentSize`，或覆盖下面的测量方法。
 
-### 11.2 手动布局子类
+### 11.3 手动布局子类
 
 ```swift
 @MainActor
@@ -1081,7 +1142,7 @@ App 也需要使用支持该设备的新 SDK 构建。当前已有 Duo 模拟器
 | 字段 | 名称 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `configuration` | 整体配置 | `.centerDialog` | 无配置初始化时的预设；显式传入配置时使用调用方的值。 |
-| `baseView` | 内容容器 | 透明 `UIView` | 自定义控件的容器，其 bounds 为内容区域。 |
+| `baseView` | 内容容器 | 透明 `UIView` | 自定义控件的容器，其 bounds 为内容区域；面板外壳与背景不在这里，层级见 [11.1](#extension)。 |
 | `customBackgroundView` | 自定义材质背景 | `nil` | 设置后替换内置材质；设回 nil 恢复 appearance。 |
 | `reservedRegionProvider` | 自定义保留区域 | `nil` | 返回展示宿主局部坐标中的排除矩形；nil 时使用系统查询。 |
 | `preferredContentSize` | 明确内容尺寸 | `.zero` | 高度大于 0 时优先用于内容测量，结果仍受布局空间限制。 |

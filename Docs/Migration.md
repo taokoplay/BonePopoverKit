@@ -6,7 +6,7 @@
 
 1. 给 App target 添加本地 Swift Package `BonePopoverKit`。
 2. 在要迁移的文件中 `import BonePopoverKit`。旧同名类还在 target 中时，临时使用 `BonePopoverKit.BonePopoverView` / `BonePopoverKit.BoneAlertView`，避免解析到旧类型。
-3. 将构造配置改为 `PopoverConfiguration`，把内容加入 `baseView`。
+3. 将构造配置改为 `PopoverConfiguration`，把内容加入 `baseView`（面板外壳与背景材质由 SDK 持有，层级见 [视图层级](UsageGuide.md#extension)）。
 4. 把“整屏坐标/屏幕宽高/键盘高度推算”移到内容局部坐标，使用 `preferredPopoverSize(fitting:)` 返回所需大小。
 5. 根据覆盖范围选择 `show(from:)` 页面模式，或 `show(over: sourceWindow)` 独立窗口，验证回调、键盘、滚动、横竖屏、深浅色和 Duo。
 6. 只有该 target 的全部旧引用迁移完成后，才移除旧组件目录及不再使用的依赖。
@@ -47,7 +47,7 @@
 
 ## 独立窗口模式迁移
 
-本包当前版本恢复旧组件的独立 Window 能力。`show()` 和 `show(in:)` 相比本包早期版本改为独立窗口；保留页面内展示行为时改用 `show(from:)`，传入导航/标签容器时自动选择当前内容页，不改变导航返回栈或标签列表。覆盖导航栏、标签栏及整个业务窗口，或处理多业务 Window 时，使用 `show(over: sourceWindow)` 明确绑定所属 Scene；SDK 不读取 AppDelegate.window、固定窗口标识或全局首个活跃 Scene。
+本包当前版本恢复旧组件的独立 Window 能力。`show()` 和 `show(in:)` 相比本包早期版本改为独立窗口；`show(from:)` 默认同样在源业务窗口之上展示并覆盖导航栏与标签栏。需要旧的内容页内展示（导航栏、标签栏保持可交互，布局沿用内容页 `additionalSafeAreaInsets`）时显式设置 `configuration.presentationScope = .page`。覆盖导航栏、标签栏及整个业务窗口，或处理多业务 Window 时，使用 `show(over: sourceWindow)` 明确绑定所属 Scene；SDK 不读取 AppDelegate.window、固定窗口标识或全局首个活跃 Scene。
 
 窗口创建选项位于 `configuration.window`，含 level、stacking、keyPolicy 和 container，本次展示使用快照，下次展示应用变更。默认 takeAndRestore 接管并恢复有效 key Window；无需键盘的浮层可 preserveCurrent。导航 push/pop 沿用 UIKit，关闭弹窗会清理整个窗口导航栈。旧 queue/interrupt/replace/unique 仍需由业务协调，未自动迁入。
 

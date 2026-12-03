@@ -160,8 +160,9 @@ open class BonePopoverView: UIViewController {
         configuration.presentationScope == .window && !configuration.allowsEventPenetration
     }
 
-    /// `presentationScope = .window` 且不穿透时在源业务窗口中展示，覆盖导航栏与标签栏。
-    /// 默认 `.page` 或穿透模式保留只在内容页展示的旧行为；已在弹窗窗口内的嵌套展示也不再建窗口。
+    /// 默认 `.window`：非穿透弹层在源业务窗口之上展示，覆盖导航栏与标签栏，点击外部只收起弹层。
+    /// 显式 `.page` 或穿透模式（Toast）只在内容页展示，导航栏与标签栏仍可交互；
+    /// 源窗口没有 Scene（旧式窗口、无宿主的单元测试）时回退到内容页；已在弹窗窗口内的嵌套展示也不再建窗口。
     @discardableResult
     public func show(from presenter: UIViewController, animated: Bool = true) -> Bool {
         guard presenter !== self, presenter.viewIfLoaded?.window != nil,

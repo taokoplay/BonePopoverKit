@@ -2,11 +2,28 @@
 
 本文件记录各版本的功能调整、修复与升级影响。完整接入方式见 [使用说明](Docs/UsageGuide.md)，旧调用替换方式见 [迁移指南](Docs/Migration.md#action-sheet-migration)。
 
-<a id="unreleased"></a>
+<a id="v0.6.0"></a>
 
-## 未发布
+## v0.6.0 — 2026-12-03
 
-暂无新增变更。
+### 破坏性变更
+
+- `PopoverConfiguration.presentationScope` 的默认值从 `.page` 改为 `.window`：内置确认框、输入框、抽屉、操作列表与 Toast 关闭穿透后，`show(from:)` 都在源业务窗口之上展示，覆盖导航栏与标签栏，点击它们只收起弹层，不再触发返回、搜索或切换标签。默认 `presentationScope` 现在与「弹窗必须是模态的」这一常见预期一致，不再需要逐处手动开启。
+- 需要保留旧行为的场景显式设置 `.page`：内容页 `additionalSafeAreaInsets` 参与布局的页面、希望在弹层显示期间继续操作导航栏/标签栏的浮层、以及依赖内容页视图层级快照的业务。
+
+### 新增与调整
+
+- 新增公开的 `PopoverCircleButton`（`UIButton` 子类）：与操作列表/抽屉头部按钮共用一套圆形外观——iOS 26+ 液态玻璃胶囊、早期系统标题色 8% 圆底、内置 13 点 semibold 向下箭头并比居中位置低 1.5 点。`PopoverCircleButton(closeButtonStyle:)` 直接得到带 `drawer-close` 标识和「关闭」辅助功能标签的关闭按钮；`.title(_:)` 得到同款文字胶囊；`applyStyle(_:style:title:image:)` 可套到已有的 `UIButton` 上。`BoneDrawerSheetView.closeButton` / `trailingButton` 的类型同步改为 `PopoverCircleButton`（仍是 `UIButton`，旧调用不受影响）。`contentStyle` 新增只读的 `effectiveCloseButtonSize`，供自定义表头按实际命中区边长约束按钮。
+- 操作列表/抽屉关闭按钮的向下箭头从 12 点 medium 改为 13 点 semibold，并比几何中心下移 1.5 点；命中区仍是 `closeButtonSize`（默认 40 点），业务替换的 `closeButtonImage` 保持自身形状与居中位置。
+- 穿透弹层（`allowsEventPenetration = true`，如 Toast）始终挂载在内容页，导航栏与标签栏在显示期间保持可操作；关闭穿透后同一实例恢复窗口级展示。
+- 窗口默认由 `.takeAndRestore` 接管 key，关闭时恢复业务 key Window 与原输入焦点；`.menu` 预设与 `BoneMenuView` 仍用 `.preserveCurrent`，不抢输入。
+
+### 升级提示
+
+- 页面模式不再暂停导航返回手势（窗口在屏幕边缘就挡住触摸）；需要旧手势行为请显式使用 `.page`。
+- 窗口级展示会使弹层短暂成为 Scene 的 key Window（默认 `.takeAndRestore`）。读取 key Window 做全局判断的业务代码需要改用 `configuration.window.keyPolicy = .preserveCurrent`，或改用本 SDK 的 `show(from:)` 返回值判断展示结果。
+- 控制器层级跟着展示范围走：窗口级下 `popover.parent` 是弹窗窗口的根控制器，`popover.navigationController` 默认 `nil`。需要从弹层 push 页面时，在展示前设 `configuration.window.container = .navigation`，或调用 `show(isNav: true)`；用 `.page` 则保留原来的页面层级。
+- 底部抽屉与 Toast 的布局参照从内容页安全区改为窗口安全区：底部安全区不再等于标签栏高度，抽屉会覆盖标签栏。
 
 <a id="v0.5.1"></a>
 

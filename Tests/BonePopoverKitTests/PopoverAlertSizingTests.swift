@@ -43,7 +43,7 @@ final class PopoverAlertSizingTests: XCTestCase {
         window.isHidden = false
         defer { window.isHidden = true }
         presenter.view.frame = window.bounds
-        let alert = BoneAlertView(title: "尺寸设置", message: "可见时调整尺寸") {}
+        let alert = pageScope(BoneAlertView(title: "尺寸设置", message: "可见时调整尺寸") {})
         alert.preferredContentSize = CGSize(width: 400, height: 2000)
         XCTAssertTrue(alert.show(from: presenter, animated: false))
         defer { alert.dismissPopover(animated: false) }

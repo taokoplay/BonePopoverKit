@@ -17,7 +17,7 @@ final class PopoverPresentationTests: XCTestCase {
     func testContainmentDismissalAndReuse() throws {
         let (window, presenter) = makeHost()
         defer { window.isHidden = true }
-        let popover = BonePopoverView(configuration: .bottomSheet)
+        let popover = pageScope(BonePopoverView(configuration: .bottomSheet))
         popover.configuration.animation = .none
         var shows = 0
         var dismissals = 0
@@ -44,7 +44,7 @@ final class PopoverPresentationTests: XCTestCase {
     func testDismissingDuringPresentationCompletesEachCallbackOnce() async {
         let (window, presenter) = makeHost()
         defer { window.isHidden = true }
-        let popover = BonePopoverView(configuration: .bottomSheet)
+        let popover = pageScope(BonePopoverView(configuration: .bottomSheet))
         popover.configuration.animation = .slide(.bottom, duration: 0.05)
         let first = expectation(description: "first dismissal callback")
         let second = expectation(description: "second dismissal callback")
@@ -63,7 +63,7 @@ final class PopoverPresentationTests: XCTestCase {
     func testBackdropVetoAndOverflow() throws {
         let (window, presenter) = makeHost()
         defer { window.isHidden = true }
-        let popover = BonePopoverView(configuration: .bottomSheet)
+        let popover = pageScope(BonePopoverView(configuration: .bottomSheet))
         popover.configuration.animation = .none
         popover.preferredContentSize = CGSize(width: 400, height: 2000)
         popover.shouldDismiss = { _ in false }
@@ -82,7 +82,7 @@ final class PopoverPresentationTests: XCTestCase {
     func testLiveRegionChangesAndStyleSwitchKeepContent() throws {
         let (window, presenter) = makeHost()
         defer { window.isHidden = true }
-        let popover = BoneAlertView(title: "Title", message: "Message") {}
+        let popover = pageScope(BoneAlertView(title: "Title", message: "Message") {})
         popover.configuration.animation = .none
         var folded = false
         popover.reservedRegionProvider = { view in
@@ -112,7 +112,7 @@ final class PopoverPresentationTests: XCTestCase {
         weak var weakPopover: BonePopoverView?
         autoreleasepool {
             let (window, presenter) = makeHost()
-            var popover: BonePopoverView? = BonePopoverView(configuration: .centerDialog)
+            var popover: BonePopoverView? = pageScope(BonePopoverView(configuration: .centerDialog))
             popover?.configuration.animation = .none
             weakPopover = popover
             XCTAssertTrue(popover?.show(from: presenter) == true)
@@ -134,6 +134,7 @@ final class PopoverPresentationTests: XCTestCase {
             XCTAssertTrue(presenter.children.isEmpty)
             invoked = true
         }
+        pageScope(alert)
         alert.configuration.animation = .none
         XCTAssertTrue(alert.show(from: presenter))
         alert.confirmButton.sendActions(for: .touchUpInside)

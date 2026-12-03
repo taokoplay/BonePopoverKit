@@ -23,7 +23,7 @@ final class PopoverInteractionTests: XCTestCase {
         window.rootViewController = presenter
         window.isHidden = false
         presenter.view.frame = window.bounds
-        let popover = BonePopoverView(configuration: .centerDialog)
+        let popover = pageScope(BonePopoverView(configuration: .centerDialog))
         popover.preferredContentSize = CGSize(width: 300, height: 240)
         popover.configuration.animation = .none
         popover.configuration.respectsReduceMotion = false

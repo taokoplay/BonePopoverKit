@@ -8,6 +8,8 @@ BonePopoverKit 是面向 iOS 15+ 的 UIKit 弹窗组件，通过 Swift Package �
 
 `v0.5.0` 新增 `installSystemMenu(on:items:)`：任意按钮都能直接展开系统原生菜单，同时保留自绘玻璃面板与 `presentationScope`。接入方式见 [按钮旁菜单](Docs/UsageGuide.md#menu)。
 
+`v0.6.0` 把 `presentationScope` 默认值改为 `.window`：所有非穿透弹层默认遮住导航栏与标签栏，点它们只收起弹层；需要旧的页面内交互时显式设为 `.page`。同时公开 `PopoverCircleButton`、加大加粗关闭箭头。详见 [更新日志](CHANGELOG.md#v0.6.0)。
+
 | 文档 | 内容 |
 | --- | --- |
 | [使用说明](Docs/UsageGuide.md) | 安装、内置组件、参数默认值与完整示例 |
@@ -53,7 +55,7 @@ alert.titleAlignment = .center // .left / .center / .right，默认 .left
 alert.show(from: self)
 ```
 
-通用弹层通过 `show(from:)` 在当前内容页内展示。`BoneMenuView.show(from:)` 在源 Scene 内以透明窗口拦截菜单外的点击，覆盖导航栏和标签栏，保留业务 key Window。显式窗口入口包括 `show(over: sourceWindow)`、`show(in: scene)` 和单一前台 Scene 时的 `show()`。`show(isNav: true)` 会创建带导航容器的独立 Window。所有入口返回 `Bool`。完整说明见 [独立 Window 模式](Docs/WindowPresentation.md)。
+通用弹层通过 `show(from:)` 在源业务窗口之上展示，覆盖导航栏和标签栏，外部点击只收起弹层；需要只覆盖内容页时设置 `configuration.presentationScope = .page`（穿透 Toast 始终是页面级）。`BoneMenuView.show(from:)` 同样使用透明窗口拦截菜单外的点击，保留业务 key Window。显式窗口入口包括 `show(over: sourceWindow)`、`show(in: scene)` 和单一前台 Scene 时的 `show()`。`show(isNav: true)` 会创建带导航容器的独立 Window。所有入口返回 `Bool`。完整说明见 [独立 Window 模式](Docs/WindowPresentation.md)。
 
 ```swift
 let alert = BoneAlertView(title: "独立窗口", message: "显示在源窗口所属的 Scene 中。") {}
@@ -176,7 +178,7 @@ BoneToastView(message: "正在加载", type: .loading, style: .center).show(from
 | `contentToButtonsSpacing` | 内容到按钮间距 | 14 | Alert 正文或输入框到按钮区域的距离。 |
 | `buttonSpacing` | 按钮间距 | 12 | Alert 横排、竖排按钮之间的距离；不控制表格行间距。 |
 | `buttonContentInsets` | 按钮内边距 | 上下 12，leading/trailing 各 16 | Alert 按钮及菜单行文字和图标周围的留白。 |
-| `closeButtonImage` | 操作列表关闭按钮图标 | `nil` | `nil` 使用内置 12 点 `chevron.down`；替换后仍沿用标题色。 |
+| `closeButtonImage` | 操作列表关闭按钮图标 | `nil` | `nil` 使用内置 13 点 semibold `chevron.down`（略低于居中）；替换后仍沿用标题色。 |
 | `closeButtonSize` | 操作列表关闭按钮边长 | 40 点 | 方形命中区；非法值回退 40 点。 |
 | `adjustsFontForContentSizeCategory` | 动态字号 | `true` | 随系统文字大小缩放基础字体；设为 `false` 使用固定字号。 |
 | `buttonLayout` | Alert 按钮排列 | `.automatic` | 支持自动、等宽横排、等宽竖排；不参与操作列表的 UITableView 布局。 |
@@ -301,7 +303,7 @@ popover.configuration.allowsEventPenetration = true
 popover.configuration.autoHideWhenPenetrated = true // 同一次外部点击也关闭弹窗
 ```
 
-穿透模式下外部点击交给底层页面。`autoHideWhenPenetrated = false` 保留弹窗，`true` 在真实外部点击结束后请求关闭。`dismissOnBackdropTap` 控制默认拦截模式下的外部关闭。外部点击、穿透自动关闭、滑动和辅助功能退出请求经过 `shouldDismiss`。程序关闭及内置确认、取消按钮直接关闭。通用页面弹层的触摸范围是内容页，窗口级菜单覆盖源业务窗口。穿透时浮层退出辅助功能模态。
+穿透模式下外部点击交给底层页面。`autoHideWhenPenetrated = false` 保留弹窗，`true` 在真实外部点击结束后请求关闭。`dismissOnBackdropTap` 控制默认拦截模式下的外部关闭。外部点击、穿透自动关闭、滑动和辅助功能退出请求经过 `shouldDismiss`。程序关闭及内置确认、取消按钮直接关闭。非穿透弹层默认覆盖整个源业务窗口（含导航栏、标签栏），`presentationScope = .page` 时只覆盖内容页；穿透时浮层退回页面级并退出辅助功能模态。
 
 `allowedSwipeDirections` 支持 `.all`、`.horizontal`、`.vertical`、`.none`，以及任意上下左右组合。显式方向是物理方向，不随 RTL 翻转。默认 `.automatic` 按位置选择：底部向下、顶部向上、两侧向外；居中开启拖拽后为四向。
 
@@ -310,6 +312,8 @@ popover.configuration.autoHideWhenPenetrated = true // 同一次外部点击也�
 非穿透弹窗展示期间会暂时停用宿主导航控制器的边缘返回手势，以及 iOS 26 起的整页返回手势，避免未允许的右滑触发底层页面返回。关闭后恢复原启用状态；叠加弹窗在最后一个关闭后恢复。开启穿透时允许底层页面按其原行为处理导航。
 
 ## 扩展与运行时修改
+
+自定义 `BoneDrawerSheetView` 子类可以直接复用公开的 `PopoverCircleButton`：它与内置关闭按钮共用同一套圆形/玻璃外观、内置箭头大小与下移量，设置 `contentStyle` 即可跟随面板样式；`applyStyle(_:style:title:image:)` 则用于已有的 `UIButton`。
 
 ```swift
 final class BookSettingsSheet: BonePopoverView {
@@ -334,6 +338,8 @@ final class BookSettingsSheet: BonePopoverView {
 ```
 
 可直接修改 `configuration` 切换外观、圆角、边框、阴影、遮罩、布局和动画；`customBackgroundView` 可完全替换材质背景。玻璃模式请保持 `baseView` 和业务内容背景透明，避免遮住系统材质。
+
+视图分两层：`baseView` 是业务内容层，面板外壳（圆角、边框、阴影、抓手、内容裁剪）和背景材质由 SDK 持有，不对外暴露。改「画什么」用 `baseView` / `setContentView`，改「长什么样」用 `configuration.appearance`，换背景用 `customBackgroundView`。详见 [视图层级](Docs/UsageGuide.md#extension)。
 
 Liquid Glass 的圆角直接配置在 `UIVisualEffectView.cornerConfiguration`，由系统渲染完整的玻璃轮廓；文字和按钮在独立前景层中单独裁切，避免材质合成影响清晰度。原生玻璃默认使用系统阴影，避免叠加普通卡片阴影。如需额外阴影，设 `appearance.addsShadowToLiquidGlass = true` 后再配置 `shadowOpacity` 等参数。经典、模糊和旧系统回退仍使用可配置阴影。
 

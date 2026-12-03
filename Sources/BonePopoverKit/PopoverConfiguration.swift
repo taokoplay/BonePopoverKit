@@ -123,9 +123,10 @@ public struct PopoverConfiguration {
     public var interfaceStyle: UIUserInterfaceStyle = .unspecified
     /// 独立窗口的创建选项；每次展示保存快照，页面模式不使用这些选项。
     public var window = PopoverWindowConfiguration()
-    /// 默认只覆盖当前内容页，保持导航栏和标签栏可交互；需要把外部点击限制在弹层内时设为 `.window`。
-    /// `.menu` 预设与 `BoneMenuView` 默认使用 `.window`，其余组件按业务需要开启。
-    public var presentationScope: PopoverPresentationScope = .page
+    /// 默认 `.window`：非穿透弹层在源业务窗口之上展示，覆盖导航栏与标签栏，点击它们只收起弹层。
+    /// 需要保持导航栏、标签栏可交互，或依赖内容页 `additionalSafeAreaInsets` 时显式设为 `.page`。
+    /// 穿透模式（如 Toast）始终挂载在内容页，不受该字段影响。
+    public var presentationScope: PopoverPresentationScope = .window
     public var layout = PopoverLayout()
     public var animation = PopoverAnimation.slide(.bottom)
     /// Controls the dimming color only, independently of outside touch handling.
@@ -194,7 +195,7 @@ public struct PopoverConfiguration {
         value.showsBackdrop = false
         value.allowsDragToDismiss = false
         value.scrollsOverflow = true
-        // 菜单是窗口级弹层：点击导航栏和标签栏也只收起菜单。
+        // 与全局默认一致，显式声明：菜单是窗口级弹层，点击导航栏和标签栏也只收起菜单。
         value.presentationScope = .window
         // 从来源按钮的位置放大展开，接近系统玻璃菜单的观感，避免 0.96 缩放几乎看不出动画。
         value.animation = .morph(0.6, duration: 0.28, dampingRatio: 0.86)

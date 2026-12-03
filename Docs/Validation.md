@@ -8,13 +8,15 @@
 
 | 检查 | 最近记录 |
 | --- | --- |
-| iPhone Duo / iOS 27.1 核心回归 | **130/130 通过，0 失败**，包含新增 22 项菜单测试 |
-| iPhone 17 Pro / iOS 26 Demo UI 定向回归 | **8/8 通过，0 失败**，含 4 项菜单与 4 项相关回归 |
-| iPhone Duo / iOS 27.1 菜单独立 Window 托管测试 | **1/1 通过，0 失败** |
-| Swift 6 / iOS 15 部署目标类型检查 | SDK 模块与菜单公开 API 外部调用通过 |
-| 真机 Demo 构建、安装与启动 | 新版 Demo 均成功，设备为 Yu iPhone 13Pro |
+| iPhone 17 Pro / iOS 26 核心回归 | **141 项中 140 通过**，唯一失败为已记录的居中 Toast 间距基线 |
+| iPhone 17 Pro / iOS 26 窗口托管测试 | **36 项执行、1 项跳过、0 失败**，含新增 6 项默认展示范围用例 |
+| Swift 6 / iOS 15 部署目标类型检查 | 通过 |
+| iPhone 17 Pro / iOS 26 Demo UI 定向回归 | **8/8 通过，0 失败**（更早批次，含 4 项菜单与 4 项相关回归） |
+| 真机 Demo 构建、安装与启动 | 新版 Demo 均成功，设备为 Yu iPhone 13Pro（更早批次） |
 
-菜单的点击、翻转、滚动与截图证据来自模拟器，真机本轮完成构建、安装和启动。历史排序变体的 UI 检查只覆盖分区打开与行展示，未执行真实拖动手势。以下各节保留分阶段的测试范围、失败与复测。
+Demo UI 已在本轮全量重跑（26 项通过）；真机未重跑，详见 [默认展示范围改为窗口级](#default-window-scope)。
+
+菜单的点击、翻转、滚动与截图证据来自模拟器，真机批次完成构建、安装和启动；窗口级默认值这一轮的 Demo UI 已全量通过，真机仍待补。历史排序变体的 UI 检查只覆盖分区打开与行展示，未执行真实拖动手势。以下各节保留分阶段的测试范围、失败与复测。
 
 ## 环境
 
@@ -517,6 +519,37 @@ iOS 15 仍仅完成编译支持验证；实体 Duo 全姿态、实际 iPadOS 全
 - iOS 18.6 的导航回退 UI 定向用例通过。验证锚点菜单的外部收起、分享回调和重新展开后的收藏状态。测试按是否仍显示「已选中」判定，兼容系统返回空字符串的辅助功能值。
 - iOS 26.0 SDK 全量回归 129/130 通过。唯一失败是居中 Toast 图文间距测得 12.67 点，超出 12 ± 0.5 点的测试容差。同一模拟器用 `v0.2.0` 定向运行该用例，复现相同结果。
 - Demo 模拟器构建和 Swift 6 / iOS 15 部署目标的 SDK 类型检查通过。
+
+<a id="close-chevron-weight"></a>
+
+## 关闭箭头加粗与下移（v0.6.0，2026-12-03）
+
+- 操作列表/抽屉的关闭按钮改用 13 点 semibold `chevron.down`（原 12 点 medium），并比几何中心低 1.5 点。命中区仍是 `closeButtonSize`（默认 40 点），圆圈背景位置不变。
+- 实现：玻璃路径（iOS 26+）与回退路径都给按钮非对称上下内边距（top 7.5 / bottom 4.5）；业务替换的 `contentStyle.closeButtonImage` 不额外下移。新增单元测试断言内置图标上下差 3 点、自定义图标为 0。
+- 截图核对：`PopoverContentStyleUITests/testOperationListUsesReaderDefaultSheetLayout` 在 iPhone 17 Pro / iOS 26.0 与 iPhone 16 Pro / iOS 18.6 均通过。按像素测量，两条路径的箭头墨迹都是 14.3 × 8.3 点、中心比圆圈中心低 1.5 点；原 12 点 medium 为 12.0 × 6.7 点，所以是「粗一档 + 放大一档 + 略微下移」。40 点圆圈内左右仍余约 12.8 点。
+- 新增 `PopoverPresetLayoutTests.testCloseChevronIsNudgedDownAndCustomGlyphStaysCentered`，断言内置图标上下内边距相差 3 点、替换图标为 0、恢复内置后重新下移。全量核心回归 **141 项中 140 通过**，唯一失败仍是已记录的 Toast 间距基线。
+
+<a id="circle-button"></a>
+
+## 公开圆形按钮与自定义表头复用（v0.6.0，2026-12-03）
+
+- 新增 `PopoverCircleButton`：`BoneDrawerSheetView` 的 `cancelButton` / `confirmButton` 改为该类的实例，`closeButton` / `trailingButton` 的公开类型随之变为 `PopoverCircleButton`（仍是 `UIButton` 子类，原有 UIKit 调用不受影响）。`applyPopoverCloseButtonStyle` 内部函数随之删除，样式只剩 `applyPopoverCircleButtonStyle` 一份实现，由公开类与 Alert/抽屉共用。
+- API：`init(content:style:)`（`.icon(nil)` 用样式里的图标或内置箭头、`.title(_:)` 为文字胶囊）、`init(closeButtonStyle:)`（`drawer-close` 标识 + 默认「关闭」辅助功能标签）、可重写的 `applyStyle()`、以及把外观套到已有 `UIButton` 的静态方法 `applyStyle(_:style:title:image:)`。`content` / `contentStyle` 赋值立即重绘，子类可在 `applyContentStyle()` 里跟随面板样式。
+- 属性名用 `semanticRole` 而不是 `role`：iOS 26 SDK 的 `UIButton` 已有 `role` 属性，同名会编译失败。
+- 新增只读 `contentStyle.effectiveCloseButtonSize`（`resolvedCloseButtonSize` 的公开只读入口），自定义表头不必复制 40 点回退逻辑；`Docs/UsageGuide.md` 的示例改为自定义 `BonePopoverView` 子类，因为抽屉表头视图是私有的。
+- 测试：新增 `PopoverCircleButtonTests` 7 项（关闭按钮语义与标识、内置箭头下移 3 点、自定义/样式图标居中、文字胶囊内边距与 14 点 semibold、`effectiveCloseButtonSize` 回退、赋值重绘、静态套用外观与子类重写计数）。定向回归 `PopoverCircleButtonTests` + `PopoverPresetLayoutTests` + `PopoverDrawerSheetTests` + `PopoverReaderParityTests` + `PopoverOperationListBuilderTests` 全部通过，关闭按钮 UI 用例在 iPhone 17 Pro / iOS 26 通过。
+
+<a id="default-window-scope"></a>
+
+## 默认展示范围改为窗口级（v0.6.0，2026-12-03）
+
+- `PopoverConfiguration.presentationScope` 默认值由 `.page` 改为 `.window`。内置确认框、输入框、抽屉与操作列表、Toast（关闭穿透后）走 `show(from:)` 时都在源业务窗口之上新建透明窗口，覆盖导航栏与标签栏；默认 `.takeAndRestore` 接管 key 并在关闭后恢复业务窗口与输入焦点。`.menu` 预设与 `BoneMenuView` 保持 `.preserveCurrent`。
+- 穿透弹层仍挂内容页：`allowsEventPenetration = true`（三类 Toast）不受新默认值影响，导航栏与标签栏在显示期间可操作。
+- 新增窗口托管测试 `PopoverDefaultScopeWindowTests` 6 项：全部预设默认 `.window`；确认框从页面展示后宿主铺满窗口、导航栏按钮与标签栏点击命中遮罩、关闭后 key 与窗口会话清理；显式 `.page` 时导航栏按钮仍命中导航栏本身、不创建弹窗窗口；底部抽屉在窗口模式下覆盖标签栏、`.page` 时沿用内容页安全区；窗口模式不暂停导航返回手势且屏幕边缘触摸落在弹层窗口；穿透 Toast 留在内容页、关闭穿透后恢复窗口级。
+- 单元测试中大量用例原本依赖 `UIWindow(frame:)` 合成窗口（没有 `windowScene`）验证页面级布局、拖拽、包含关系与导航手势守卫，新增测试助手 `pageScope(_:)` 显式设置 `.page`，保留原有断言含义；窗口级行为由窗口托管测试覆盖，因为合成窗口无法建立弹层窗口。
+- 结果：核心回归 **133 项中 132 通过**，唯一失败仍是已记录的居中 Toast 图文间距基线（12.67 对 12 ± 0.5）；窗口托管测试 **36 项执行、1 项跳过（本机不支持多 Scene）、0 失败**；Swift 6 / iOS 15 部署目标类型检查通过。
+- Demo UI 全量 26 项在 iPhone 17 Pro / iOS 26 全部通过（按类：AlertButtons 1、ContentStyle 3、Demo 8、Interaction 3、Menu 9、Toast 4、Window 7 中 6 通过 + 1 项多 Scene 用例跳过）。本轮机器上另有工作区在并联跑模拟器 UI 测试，整批运行两次被系统 SIGKILL，`PopoverAlertButtonsUITests.testDefaultHorizontalAndVerticalFallbackButtons` 与 `PopoverWindowUITests.testTwoBusinessWindowsFixedAndAutomaticStackingWithOutOfOrderClose` 各有一次 5 秒等待超时；两者单独重跑均通过（35.2 秒、64.5 秒），判定为机器负载抖动，不是默认值回归。
+- 真机未在本轮重跑。
 
 <a id="glass-motion-scope"></a>
 

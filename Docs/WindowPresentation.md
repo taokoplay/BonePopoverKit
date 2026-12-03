@@ -6,7 +6,7 @@
 
 | API | 覆盖范围与选择方式 |
 | --- | --- |
-| `show(from: presenter, animated:)` | 默认挂到当前内容页；`presentationScope = .window` 时改在源业务窗口中展示，覆盖导航栏和标签栏（`BoneMenuView` 默认如此） |
+| `show(from: presenter, animated:)` | 默认在源业务窗口之上展示，覆盖导航栏和标签栏；`presentationScope = .page` 时退回只挂当前内容页 |
 | `show(over: sourceWindow, animated:)` | 独立窗口，绑定源 Window 所属 Scene，推荐多 Window 业务使用 |
 | `show(in: scene, animated:)` | 独立窗口，明确指定 Scene，从该 Scene 找业务宿主 |
 | `show()` | 独立窗口，仅有一个前台活动 Scene 时自动选择上下文 |
@@ -14,7 +14,7 @@
 
 所有方法返回 `Bool`。实例已展示、已经附着其他控制器、源 Window 不可见/无 Scene/无根控制器、层级非法或上下文不明确时返回 false。自动入口不使用 AppDelegate.window，也不跨 Scene 猜测窗口；Scene 的 key Window 若是 SDK 弹窗，会沿会话记录找到业务宿主。没有 key 时仅接受唯一可识别的可见普通业务窗口。
 
-页面内展示使用 `show(from:)`；需要覆盖导航栏与标签栏、让外部点击不落到导航栏或标签栏上时，把 `configuration.presentationScope` 设为 `.window`（`.menu` 预设和 `BoneMenuView` 已默认开启，使用 `.preserveCurrent` 保留业务 key Window）；独立窗口使用 `show(over:)`、`show(in:)` 或 `show()`。需要在弹窗上 push 页面时，在展示前将 `configuration.window.container` 设为 `.navigation`，或调用 `show(isNav: true)`。
+`show(from:)` 默认走窗口级展示：以当前内容页定位来源后在源业务窗口之上新建透明窗口，覆盖导航栏与标签栏，外部点击只收起弹层，默认 `.takeAndRestore` 接管 key 并在关闭时恢复。只需要覆盖内容页、保留导航栏与标签栏交互时设置 `configuration.presentationScope = .page`；穿透弹层（Toast）始终是页面级。`.menu` 预设和 `BoneMenuView` 仍使用 `.preserveCurrent` 保留业务 key Window。显式独立窗口使用 `show(over:)`、`show(in:)` 或 `show()`。需要在弹窗上 push 页面时，在展示前将 `configuration.window.container` 设为 `.navigation`，或调用 `show(isNav: true)`。
 
 ```swift
 @MainActor
@@ -58,7 +58,7 @@ func showWindowAlert(from presenter: UIViewController) {
 
 ## 自定义内容与导航
 
-自定义控件放在 `baseView` 或通过 `setContentView` 设置；尺寸测量与页面模式一致，继续使用当前 bounds、安全区、键盘和保留区域。无需给业务控件写一份窗口专用布局。
+自定义控件放在 `baseView` 或通过 `setContentView` 设置（面板外壳与背景材质由 SDK 持有，见 [视图层级](UsageGuide.md#extension)）；尺寸测量与页面模式一致，继续使用当前 bounds、安全区、键盘和保留区域。无需给业务控件写一份窗口专用布局。
 
 ```swift
 @MainActor

@@ -249,14 +249,20 @@ func configurePopoverLabel(_ label: UILabel) {
 }
 
 /// 圆形按钮的统一外观：iOS 26+ 液态玻璃胶囊，早期系统为标题色 8% 半透明药丸。
-/// 传 `title` 时显示文字（如“确定”），不传时显示图标（关闭箭头）；操作列表与抽屉共用。
+/// 传 `title` 时显示文字（如“确定”），不传时显示图标（关闭箭头）；操作列表、抽屉与公开的
+/// `PopoverCircleButton` 共用这一份实现。
 /// 玻璃样式会忽略 `titleLabel.font`，文字字体改由 `titleTextAttributesTransformer` 固定。
 @MainActor
 func applyPopoverCircleButtonStyle(_ button: UIButton, style: PopoverContentStyle,
                                    title: String? = nil, image: UIImage? = nil) {
-    let symbol = image ?? style.closeButtonImage ?? UIImage(
+    let customImage = image ?? style.closeButtonImage
+    // 内置向下箭头用 semibold 描边，并比几何中心低 1.5 点：命中区固定 40 点，重心略靠下更像「收起」。
+    // 业务替换的 closeButtonImage 保持自身形状与居中位置。
+    let usesBuiltInGlyph = title == nil && customImage == nil
+    let glyphOffset: CGFloat = 1.5
+    let symbol = customImage ?? UIImage(
         systemName: "chevron.down",
-        withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .medium))
+        withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
     let font = UIFont.systemFont(ofSize: 14, weight: .semibold)
     #if compiler(>=6.2)
     if #available(iOS 26.0, *) {
@@ -264,8 +270,10 @@ func applyPopoverCircleButtonStyle(_ button: UIButton, style: PopoverContentStyl
         configuration.cornerStyle = .capsule
         // 图标按钮保持圆圈；文字按钮左右留白放宽，让“确定”这类两字标题更宽一些。
         let horizontalInset: CGFloat = title == nil ? 6 : 14
-        configuration.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: horizontalInset,
-                                                             bottom: 6, trailing: horizontalInset)
+        // 非对称上下内边距只移动内容，胶囊背景仍由外部固定的 40 点尺寸决定。
+        configuration.contentInsets = NSDirectionalEdgeInsets(
+            top: 6 + (usesBuiltInGlyph ? glyphOffset : 0), leading: horizontalInset,
+            bottom: 6 - (usesBuiltInGlyph ? glyphOffset : 0), trailing: horizontalInset)
         configuration.title = title
         configuration.image = title == nil ? symbol : nil
         configuration.baseForegroundColor = style.titleColor
@@ -293,16 +301,14 @@ func applyPopoverCircleButtonStyle(_ button: UIButton, style: PopoverContentStyl
         button.setTitle(nil, for: .normal)
         button.setImage(symbol, for: .normal)
         button.tintColor = style.titleColor
+        // 与玻璃路径一致：只用内边距下移箭头，圆圈和命中区不变。
+        button.contentEdgeInsets = usesBuiltInGlyph
+            ? UIEdgeInsets(top: 6 + glyphOffset, left: 0, bottom: 6 - glyphOffset, right: 0)
+            : .zero
     }
     button.backgroundColor = style.titleColor.withAlphaComponent(0.08)
     button.layer.cornerRadius = style.resolvedCloseButtonSize / 2
     button.clipsToBounds = true
-}
-
-/// 关闭按钮的快捷入口：圆形 + 向下箭头。
-@MainActor
-func applyPopoverCloseButtonStyle(_ button: UIButton, style: PopoverContentStyle) {
-    applyPopoverCircleButtonStyle(button, style: style)
 }
 
 func configurePopoverButton(_ button: UIButton, title: String, prominent: Bool) {

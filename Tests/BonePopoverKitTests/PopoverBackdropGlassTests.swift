@@ -10,6 +10,7 @@ final class PopoverBackdropGlassTests: XCTestCase {
         window.rootViewController = presenter
         window.makeKeyAndVisible()
         presenter.view.frame = window.bounds
+        pageScope(popover)
         XCTAssertTrue(popover.show(from: presenter, animated: false))
         let host = try XCTUnwrap(presenter.view.subviews.compactMap { $0 as? PopoverHostView }.first)
         host.layoutIfNeeded()

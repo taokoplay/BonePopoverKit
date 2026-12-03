@@ -117,8 +117,9 @@ open class BoneDrawerSheetView: BonePopoverView {
     public let titleLabel = UILabel()
     /// 可选说明文字，字体、颜色和对齐由 `configuration.contentStyle` 管理。
     public let messageLabel = UILabel()
-    /// 左侧关闭按钮，可定制图标、尺寸和辅助功能属性。
-    public var closeButton: UIButton { cancelButton }
+    /// 左侧关闭按钮，可定制图标、尺寸和辅助功能属性；类型是公开的 `PopoverCircleButton`，
+    /// 自定义表头可直接复用同一套外观。
+    public var closeButton: PopoverCircleButton { cancelButton }
     public var titleAlignment: NSTextAlignment {
         get { configuration.contentStyle.titleAlignment }
         set { configuration.contentStyle.titleAlignment = newValue }
@@ -132,7 +133,7 @@ open class BoneDrawerSheetView: BonePopoverView {
         }
     }
     /// 标题行右侧按钮；默认显示“确定”并提交选中项，宿主可改文案、图标或自行接管点击。
-    public var trailingButton: UIButton { confirmButton }
+    public var trailingButton: PopoverCircleButton { confirmButton }
     /// 是否显示右侧按钮，默认 `false`（不设置就不出现）。
     /// 多选/单选这类选择型分区需要统一提交时再打开，点击会走 `selectAction` 并关闭。
     public var showsConfirmButton = false {
@@ -167,8 +168,8 @@ open class BoneDrawerSheetView: BonePopoverView {
     private let messageRow = UIView()
     private var messageLeadingConstraint: NSLayoutConstraint?
     private var messageTrailingConstraint: NSLayoutConstraint?
-    private let confirmButton = UIButton(type: .system)
-    private let cancelButton = UIButton(type: .system)
+    private let confirmButton = PopoverCircleButton()
+    private let cancelButton = PopoverCircleButton(closeButtonStyle: PopoverContentStyle())
 
     /// 列表本体；沿用阅读器做法，透明背景 + 分组样式 + 无系统分隔线。
     let tableView = UITableView(frame: .zero, style: .grouped)
@@ -284,8 +285,10 @@ open class BoneDrawerSheetView: BonePopoverView {
         applyPopoverTypography(style, title: titleLabel, message: messageLabel,
                                buttons: [], traits: traitCollection)
         contentStack.directionalLayoutMargins = style.resolvedContentInsets
-        applyPopoverCloseButtonStyle(cancelButton, style: style)
-        applyPopoverCircleButtonStyle(confirmButton, style: style, title: resolvedConfirmTitle)
+        cancelButton.contentStyle = style
+        cancelButton.content = .icon(nil)
+        confirmButton.contentStyle = style
+        confirmButton.content = .title(resolvedConfirmTitle)
         updateHeaderButtonSizes(style.resolvedCloseButtonSize)
         cancelButton.accessibilityLabel = resolvedCloseLabel
         rebuildRows()
@@ -404,15 +407,16 @@ open class BoneDrawerSheetView: BonePopoverView {
 
         cancelButton.translatesAutoresizingMaskIntoConstraints = false
         // 统一的向下箭头外观（iOS 26+ 液态玻璃圆圈）。
-        applyPopoverCloseButtonStyle(cancelButton, style: configuration.contentStyle)
+        cancelButton.contentStyle = configuration.contentStyle
+        cancelButton.content = .icon(nil)
         cancelButton.accessibilityIdentifier = "drawer-close"
         cancelButton.accessibilityLabel = resolvedCloseLabel
         header.addSubview(cancelButton)
 
         confirmButton.translatesAutoresizingMaskIntoConstraints = false
         // 与左侧关闭按钮同一套圆形/玻璃外观，只是内容是文字。
-        applyPopoverCircleButtonStyle(confirmButton, style: configuration.contentStyle,
-                                      title: resolvedConfirmTitle)
+        confirmButton.contentStyle = configuration.contentStyle
+        confirmButton.content = .title(resolvedConfirmTitle)
         header.addSubview(confirmButton)
 
         // 两个按钮共用同一尺寸常量，`contentStyle.closeButtonSize` 变化时一起更新。
@@ -503,9 +507,10 @@ open class BoneDrawerSheetView: BonePopoverView {
 
     private func applyButtonTitles() {
         guard isViewLoaded else { return }
-        applyPopoverCircleButtonStyle(confirmButton, style: configuration.contentStyle,
-                                      title: resolvedConfirmTitle)
-        applyPopoverCircleButtonStyle(cancelButton, style: configuration.contentStyle)
+        confirmButton.contentStyle = configuration.contentStyle
+        confirmButton.content = .title(resolvedConfirmTitle)
+        cancelButton.contentStyle = configuration.contentStyle
+        cancelButton.content = .icon(nil)
         cancelButton.accessibilityLabel = resolvedCloseLabel
         applyHeaderSpacing()
         invalidatePopoverLayout()

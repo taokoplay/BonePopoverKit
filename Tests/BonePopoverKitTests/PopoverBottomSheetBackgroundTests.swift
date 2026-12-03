@@ -12,6 +12,7 @@ final class PopoverBottomSheetBackgroundTests: XCTestCase {
         window.makeKeyAndVisible()
         presenter.view.frame = window.bounds
         presenter.view.layoutIfNeeded()
+        pageScope(sheet)
         XCTAssertTrue(sheet.show(from: presenter, animated: false))
         let host = try XCTUnwrap(sheet.presentationHost)
         host.layoutIfNeeded()

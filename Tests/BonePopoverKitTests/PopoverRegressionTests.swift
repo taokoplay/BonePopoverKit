@@ -48,7 +48,7 @@ final class PopoverRegressionTests: XCTestCase {
     func testViewDidAppearCanDismissWithoutResurrectingState() {
         let (window, presenter) = makeHost()
         defer { window.isHidden = true }
-        let popover = LifecyclePopover(configuration: .centerDialog)
+        let popover = pageScope(LifecyclePopover(configuration: .centerDialog))
         popover.dismissOnAppear = true
         var didShow = false
         popover.onDidShow = { didShow = true }
@@ -65,7 +65,7 @@ final class PopoverRegressionTests: XCTestCase {
     func testRemovalBeginsBeforeDisappearanceCallbacks() {
         let (window, presenter) = makeHost()
         defer { window.isHidden = true }
-        let popover = LifecyclePopover(configuration: .centerDialog)
+        let popover = pageScope(LifecyclePopover(configuration: .centerDialog))
         XCTAssertTrue(popover.show(from: presenter, animated: false))
         popover.events.removeAll()
         popover.dismissPopover(animated: false)
@@ -76,7 +76,7 @@ final class PopoverRegressionTests: XCTestCase {
     func testContentWidthUsesSubclassMeasurement() throws {
         let (window, presenter) = makeHost()
         defer { window.isHidden = true }
-        let popover = LifecyclePopover(configuration: .centerDialog)
+        let popover = pageScope(LifecyclePopover(configuration: .centerDialog))
         popover.configuration.layout.width = .content
         XCTAssertTrue(popover.show(from: presenter, animated: false))
         let host = try XCTUnwrap(presenter.view.subviews.compactMap { $0 as? PopoverHostView }.first)
@@ -89,7 +89,7 @@ final class PopoverRegressionTests: XCTestCase {
     func testCancelledPanCannotOverrideProgrammaticDismissal() async throws {
         let (window, presenter) = makeHost()
         defer { window.isHidden = true }
-        let popover = BonePopoverView(configuration: .bottomSheet)
+        let popover = pageScope(BonePopoverView(configuration: .bottomSheet))
         popover.configuration.animation = .slide(.bottom, duration: 0.05)
         XCTAssertTrue(popover.show(from: presenter, animated: false))
         let host = try XCTUnwrap(presenter.view.subviews.compactMap { $0 as? PopoverHostView }.first)
@@ -109,7 +109,7 @@ final class PopoverRegressionTests: XCTestCase {
     func testRegionChangeRetargetsDismissalWithoutChangingBounds() async throws {
         let (window, presenter) = makeHost()
         defer { window.isHidden = true }
-        let popover = BonePopoverView(configuration: .bottomSheet)
+        let popover = pageScope(BonePopoverView(configuration: .bottomSheet))
         popover.configuration.animation = .slide(.bottom, duration: 0.1)
         popover.configuration.respectsReduceMotion = false
         XCTAssertTrue(popover.show(from: presenter, animated: false))

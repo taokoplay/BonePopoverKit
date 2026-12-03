@@ -11,7 +11,7 @@
 | --- | --- | --- | --- |
 | Alert 确认 / 取消按钮文案 | 阅读器由各 alert 子类自建按钮；早期 SDK 为字面量 | `alert.confirmTitle` / `alert.cancelTitle` | `nil` → “确认”“取消” |
 | 选择提交按钮文案 | 抽屉右侧按钮 | `sheet.confirmTitle` | `nil` → “确定”；按钮默认隐藏，需 `showsConfirmButton = true` |
-| 关闭按钮图标（bundle 图片） | 各 sheet 子类 backButton | `contentStyle.closeButtonImage` | `nil` → 12 点 medium `chevron.down` |
+| 关闭按钮图标（bundle 图片） | 各 sheet 子类 backButton | `contentStyle.closeButtonImage` | `nil` → 13 点 semibold `chevron.down`（低 1.5 点） |
 | 关闭按钮命中区 40 × 标题高 | 各 sheet 子类 width(40) | `contentStyle.closeButtonSize` | 40 × 40 点；右侧按钮共用这一尺寸 |
 | 缩放动画固定 0.8 + 淡出 | 阅读器 BonePopoverView.swift:117 | `PopoverAnimation.scale(0.8)` | `.scale` = 0.92 / 0.25 秒 |
 | 全局强制浅色（BoneThemeManager） | 阅读器 BonePopoverView.swift:29-47 | `configuration.interfaceStyle` | `.unspecified`，跟随宿主与系统 |
